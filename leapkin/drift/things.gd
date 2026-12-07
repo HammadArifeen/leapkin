@@ -3,30 +3,55 @@ extends Reference
 # bursts, pickups and tyre marks. drift.gd owns the lists and the rules;
 # these only animate and draw themselves.
 #
-# The tracks are dark, so the colour rules are strict: red is a bug,
-# yellow is your boost, white is a hit, and everything casts a black shadow.
+# The tracks are dark, so the colour rules are strict: bugs are red, orange,
+# violet or magenta (with a pale rim), yellow is your boost, white is a hit,
+# green is a heart, and everything casts a black shadow.
 
 
 
-# A paper beetle that scuttles at the kart. Eight facings, two leg frames.
+# A doodle bug that scuttles at the kart, seen from the side: it flips to
+# face the way it walks and swaps two leg frames. Kinds: mite (the plain
+# one), skitter (fast), beetle (armoured, takes several hits) and spitter
+# (hangs back and lobs goo). A hit that doesn't kill flashes it white.
 class Bug:
 	extends Sprite
-	const TEX := preload("res://leapkin/art/drift/bug.png")
+	const TEX := {
+		"mite": preload("res://leapkin/art/drift/bug.png"),
+		"skitter": preload("res://leapkin/art/drift/bug_skitter.png"),
+		"beetle": preload("res://leapkin/art/drift/bug_beetle.png"),
+		"spitter": preload("res://leapkin/art/drift/bug_spitter.png"),
+	}
+	var kind := "mite"
+	var hp := 1
+	var r := 4.0
+	var speed_k := 1.0
+	var spit_t := 0.0             # spitters: seconds to the next glob
+	var sep := Vector2.ZERO       # the shove from close bugs (drift.gd refreshes it)
 	var dead := false
 	var _t := 0.0
 	var _legs := 0.0
+	var _hurt_t := 0.0
 
 	func _init() -> void:
-		texture = TEX
-		hframes = 8
-		vframes = 2
+		hframes = 2
 		scale = Vector2(0.3, 0.3)
 		z_index = 1
 
+	func setup(k: String, hit_points: int, radius: float, speed: float) -> void:
+		kind = k
+		texture = TEX[k]
+		hp = hit_points
+		r = radius
+		speed_k = speed
+
 	func face(v: Vector2, delta: float) -> void:
-		_legs += delta
-		var col := wrapi(int(round(v.angle() / (TAU / 8.0))), 0, 8)
-		frame = col + (8 if fmod(_legs, 0.24) < 0.12 else 0)
+		_legs += delta * speed_k
+		if abs(v.x) > 0.2:
+			flip_h = v.x < 0.0
+		frame = 1 if fmod(_legs, 0.24) < 0.12 else 0
+
+	func hurt() -> void:
+		_hurt_t = 0.09
 
 	func squash() -> void:
 		dead = true
@@ -45,12 +70,41 @@ class Bug:
 				scale = Vector2(1.0 + k * 3.0, max(0.05, 1.0 - k * 5.0))
 			if _t >= 0.26:
 				queue_free()
+			return
+		if _hurt_t > 0.0:
+			_hurt_t -= delta
+			modulate = Color(3, 3, 3) if _hurt_t > 0.0 else Color.white
+			scale = Vector2(1.25, 0.8) if _hurt_t > 0.0 else Vector2.ONE
 		elif _t < 0.25:
 			# pop in with a little overshoot
 			var k: float = _t / 0.25
 			scale = Vector2.ONE * (0.3 + 0.7 * k + sin(k * PI) * 0.25)
+		elif kind == "spitter" and spit_t > 0.0 and spit_t < 0.5:
+			# about to spit: it swells and throbs, so you see it coming
+			var w: float = 1.0 + 0.18 * abs(sin(spit_t * 22.0))
+			scale = Vector2(w, 2.0 - w)
+			modulate = Color(1.4, 1.2, 1.4)
 		elif scale != Vector2.ONE:
 			scale = Vector2.ONE
+			modulate = Color.white
+
+
+# A spitter's glob of goo: slow, bright and wobbling. Touch it and it hurts.
+class Goo:
+	extends Sprite
+	const TEX := preload("res://leapkin/art/drift/goo.png")
+	var vel := Vector2.ZERO
+	var life := 3.4
+	var _t := 0.0
+
+	func _init() -> void:
+		texture = TEX
+		z_index = 3
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var k: float = 1.0 + 0.14 * sin(_t * 16.0)
+		scale = Vector2(k, 2.0 - k) * min(1.0, 0.4 + _t * 4.0)
 
 
 # A pellet, a crit pellet (pops on hit) or a gumball (pierces).
@@ -270,8 +324,8 @@ class Pickup:
 
 
 # Tyre marks and squash stains, drawn straight onto the track. Marks are a
-# pale scuff that fades as it ages; stains are dark red, so they never pass
-# for a live (bright red) bug.
+# pale scuff that fades as it ages; stains are soot dark, so they never pass
+# for a live (bright) bug.
 class Skids:
 	extends Node2D
 	const MAX_DABS := 500
@@ -309,7 +363,7 @@ class Skids:
 		for i in n:
 			var c: Vector2 = stains[i][0]
 			var a: float = stains[i][1]
-			var ink := Color(0.45, 0.04, 0.08, lerp(0.1, 0.34, float(i + 1) / n))
+			var ink := Color(0.0, 0.0, 0.03, lerp(0.06, 0.26, float(i + 1) / n))
 			draw_circle(c, 2.5, ink)
 			draw_circle(c + Vector2(3, 0).rotated(a), 1.2, ink)
 			draw_circle(c + Vector2(3, 0).rotated(a + 2.3), 1.0, ink)

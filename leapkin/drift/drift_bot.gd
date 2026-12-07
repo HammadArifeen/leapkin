@@ -1,7 +1,7 @@
 extends Reference
 # A simple driver for Leapkin Drift. It drives the demo kart behind the start
 # screen, and on practice runs with debugBot it plays for balance checks.
-# It steers away from nearby bugs and walls, goes for gifts and hearts, and
+# It steers away from nearby bugs, goo and walls, goes for gifts and hearts, and
 # when nothing is close it drifts in charged loops to keep boosting.
 
 var level
@@ -30,6 +30,17 @@ func turn(delta: float) -> int:
 			var w: float = reach / d - 1.0
 			want += v / d * w
 			danger += w
+	# goo: get off its line, hard
+	for g in level.goos:
+		var v3: Vector2 = p - g.position
+		var d3: float = max(v3.length(), 3.0)
+		if d3 < reach * 1.1:
+			var side: Vector2 = g.vel.normalized().tangent()
+			if side.dot(v3) < 0.0:
+				side = -side
+			var w3: float = (reach * 1.1 / d3 - 1.0) * 2.0
+			want += (side + v3 / d3) * w3
+			danger += w3
 	# walls: start turning early, the kart can't stop
 	var a: Vector2 = Leapkin.ARENA
 	var look: Vector2 = p + kart.dir * 26.0

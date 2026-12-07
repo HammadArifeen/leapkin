@@ -70,7 +70,7 @@ export function paintBook(box: HTMLElement, stickers: StickerEntry[], today: num
   count.appendChild(el('span', '', ` / ${last} DAYS`));
   head.appendChild(count);
   head.appendChild(
-    el('p', 'book-note', "FINISH ANY RUN ON THE DAY (EVEN PRACTICE) TO EARN THAT DAY'S STICKER. NEW DESK AND TWIST DAILY.")
+    el('p', 'book-note', "FINISH ANY RUN ON THE DAY (EVEN PRACTICE) TO EARN THAT DAY'S STICKER. A NEW TWIST EVERY DAY.")
   );
   box.appendChild(head);
 

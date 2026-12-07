@@ -2,7 +2,7 @@
 
 Hackathon: Reddit Game of the Day (https://redditgameofday2026.devpost.com/)
 Deadline: Tue 2026-12-08, 6:00 pm PT
-Categories: **Best Daily Game**, **Best Ported Daily Game**
+Categories: **Best Daily Game** (plus any others you enter)
 
 Fill in before submitting:
 - Demo post link (pinned hub post in r/leapkin_dev): `TODO`
@@ -24,8 +24,8 @@ start screen, a drift run, an upgrade pick, a drift result.
 3. Pin the hub post and copy its link above (the demo link judges open).
 4. Source: done, https://github.com/HammadArifeen/leapkin (see "Publishing
    the source" below).
-5. On Devpost: paste the sections below, pick **Best Daily Game** and **Best
-   Ported Daily Game**, and upload the screenshots.
+5. On Devpost: paste the sections below, pick the categories, and upload
+   the screenshots.
 
 ### Publishing the source
 
@@ -40,7 +40,7 @@ others to reuse it.
 ## Tagline
 
 Hop over the desk's worst stationery, or switch modes and drift a kart through
-swarms of red bugs. One seeded day for everyone, with everyone's ghosts
+swarms of bugs. One seeded day for everyone, with everyone's ghosts
 hopping beside you.
 
 ## Inspiration
@@ -68,8 +68,10 @@ where people fell.
 **Drift (Leapkin Drift):** tap SWITCH MODE and the title swaps. Your kart
 never stops: hold left or right to drift, hold one way to charge a boost and
 let go to fire it. It shoots the nearest bug by itself. Waves grow and speed
-up; gifts pause the game for a pick of two upgrade cards (21 in all), hearts
-heal. You have 5 hearts. Last 3:00. The drift board ranks bugs squashed.
+up, and tougher bugs join: fast skitters, armoured beetles and spitters that
+lob goo you have to dodge. Gifts pause the game for a pick of two upgrade
+cards (21 in all); the rare hearts heal. You have 5 hearts. Last 3:00 if you
+can. The drift board ranks bugs squashed.
 
 **Every day:** the same seeded day for everyone, 3 ranked tries per mode,
 Today and All-time boards per mode, streaks, a sticker book, character
@@ -80,14 +82,15 @@ unlocks, and sharing your result as a comment.
 ### Hop
 
 - The look: pixel-art "sticker board" style, 6 characters with
-  their own animations, 9 detailed desk maps (cutting mat, notebook, cork
+  their own animations, 12 detailed desk maps (cutting mat, notebook, cork
   board, graph paper, kraft box, wood desk, chalkboard, blueprint,
-  sketchbook), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
+  sketchbook, picnic cloth, treasure map, sheet music), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
   hazard tape, pinwheels, starburst blasts).
-- Every day feels different: a Desk of the Day plus one of 10 twists, each
-  with its own look (Moon Hop, Big Hops, Gem Rain, Gem Magnet, Zippy, Ice
-  Desk, Windy Day, Tiny Day, Paint Day, Boing Walls). Both show on the feed
-  card, the start screen and a slap-down card at the start of every run.
+- Every day feels different: one of 10 twists, each with its own look
+  (Moon Hop, Big Hops, Gem Rain, Gem Magnet, Zippy, Ice Desk, Windy Day,
+  Tiny Day, Paint Day, Boing Walls), on the feed card, the start screen and
+  a slap-down card at the start of every run. Every run also lands on a
+  random desk (never the last one).
 - A side quest each day: every twist has its own (Stars Caught on Moon
   Hop, Sky Catches on Gem Rain, Seconds Still on Gem Magnet, Floor Painted on
   Paint Day...), and **today's board ranks that quest** while the All-time
@@ -104,7 +107,7 @@ unlocks, and sharing your result as a comment.
 - Three late-game enemies: Snipper (65 gems),
   Pushpin (75) and Gloop (85).
 - Daily mode: a scheduled post every day, a hub post that always serves
-  today, one twist and desk per day, seeded hazards so everyone faces the same run,
+  today, one twist per day, seeded hazards so everyone faces the same run,
   3 ranked tries, a Today board (the day's side quest) and an All-time board
   (gems), streaks, a sticker book, character unlocks.
 - Multiplayer: recorded ghosts of real players, a live room over Devvit
@@ -114,10 +117,12 @@ unlocks, and sharing your result as a comment.
 
 ### Drift
 
-- Leapkin's sticker style with strict contrast rules: four dark drift
-  tracks (night mat, slate, mouse pad, grip tape), so
-  red only ever means bug, yellow is your boost and white is a hit.
-  16-direction karts for all 6 characters, scuttling red beetles, gumballs,
+- Leapkin's sticker style with strict contrast rules: seven dark drift
+  tracks (night mat, slate, mouse pad, grip tape, record, denim case, star
+  chart), a random one each run, so the bugs, your yellow boost and white
+  hits always read. 16-direction karts for all 6 characters, four kinds of
+  side-view doodle bug, one colour each (red mites, orange skitters, violet
+  armoured beetles, magenta spitters and their goo), gumballs,
   starburst booms, zigzag zaps, fading tyre scuffs and squash stains, gift
   and green heart pickups, 15 upgrade icons; a tyre-screech sound.
 - Juice: a chunky yellow boost trail, black shadows under
@@ -132,10 +137,11 @@ unlocks, and sharing your result as a comment.
   a drift result card and share text.
 - A SWITCH MODE button on the start screen with an animated title: the HOP
   sticker peels off the logo and DRIFT slaps on, and the colours swap.
-- Tuned with playtesting: bigger, faster waves that
-  start sooner, five hearts shown in the window under the board with the last
-  one throbbing, and bot play-tests so the late waves outrun any build. The
-  bug swarm runs on a spatial grid so long runs stay at 60 fps.
+- Tuned with playtesting: bugs with hit points that toughen as the clock
+  runs, three tougher kinds that join over the run (each with a heads-up
+  banner), rarer hearts, and five hearts shown in the window under the board
+  with the last one throbbing. The bug swarm runs on a spatial grid with
+  staggered updates, so even a 140-bug swarm stays smooth.
 - Two quiet music loops, one per mode, synthesised by
   `tools/music.py`; they fade in when a run starts and out when it ends.
 - A MENU button on the result screen to get back to the start screen.
@@ -171,8 +177,10 @@ unlocks, and sharing your result as a comment.
 - A ghost track small enough to store thousands of runs (about 3 KB each).
 - Balancing Leapkin Drift: a test-only autopilot
   played full runs headless. The first tuning let it squash every bug that
-  spawned, which would tie everyone on the board; the late waves now outgrow
-  any build.
+  spawned, which would tie everyone on the board, and the next was still too
+  easy. Now bugs have hit points, skitters, beetles and spitters join over
+  the run, and hearts are rare: the autopilot wrecks in a minute or so, so
+  lasting 3:00 takes real skill.
 
 ## What's next
 

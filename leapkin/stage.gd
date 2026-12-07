@@ -17,7 +17,9 @@ const MAP_NAMES := {
 	"mat": "CUTTING MAT", "notebook": "NOTEBOOK", "cork": "CORK BOARD",
 	"graph": "GRAPH PAPER", "kraft": "KRAFT BOX", "desk": "WOOD DESK",
 	"chalk": "CHALKBOARD", "blueprint": "BLUEPRINT", "sketch": "SKETCHBOOK",
+	"picnic": "PICNIC CLOTH", "treasure": "TREASURE MAP", "music": "SHEET MUSIC",
 	"nightmat": "NIGHT MAT", "slate": "SLATE", "mousepad": "MOUSE PAD", "griptape": "GRIP TAPE",
+	"vinyl": "RECORD", "denim": "DENIM CASE", "starmap": "STAR CHART",
 }
 const MAP_DECOR := {
 	"mat": ["washi", "paperclip", "eraser", "star", "pencil"],
@@ -33,6 +35,12 @@ const MAP_DECOR := {
 	"slate": ["eraser", "star", "note", "smiley", "pencil"],
 	"mousepad": ["coffee", "paperclip", "button", "smiley", "washi"],
 	"griptape": ["star", "washi", "button", "heart", "eraser"],
+	"picnic": ["heart", "coffee", "star", "paperclip", "smiley"],
+	"treasure": ["star", "pencil", "button", "note", "washi"],
+	"music": ["note", "pencil", "eraser", "heart", "coffee"],
+	"vinyl": ["star", "washi", "smiley", "button", "coffee"],
+	"denim": ["button", "paperclip", "washi", "heart", "pencil"],
+	"starmap": ["star", "smiley", "note", "eraser", "washi"],
 }
 
 var map_id := "mat"

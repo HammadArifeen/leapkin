@@ -1,5 +1,5 @@
 import { DRIFT_RUN_MS } from '../../shared/api.ts';
-import { MAP_NAMES, dayInfo, goalText } from '../../shared/days.ts';
+import { dayInfo, goalText } from '../../shared/days.ts';
 
 export const MAX_SHARES_PER_DAY = 5;
 
@@ -22,7 +22,7 @@ export const shareText = (opts: {
   const info = dayInfo(day);
   const gems = `${score} gem${score === 1 ? '' : 's'}`;
   const stat = goalText(info.twist.goal, goal).toLowerCase();
-  const where = `${info.twist.name} on the ${MAP_NAMES[info.map]}`;
+  const where = info.twist.name;
   const streakLine = streak >= 2 ? ` ${streak}-day streak!` : '';
   const who = asUser ? 'I' : `u/${username}`;
   return `${who} hopped **${gems}** and got **${stat}** on Leapkin #${day} (${where}).${streakLine} Can you beat it?`;

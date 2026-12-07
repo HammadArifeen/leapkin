@@ -3,7 +3,7 @@
 
 import type { CharacterId, Goal, LeaderboardEntry, MapId, RunMode, RunResult } from '../../shared/api';
 import { MAX_RANKED_TRIES, UNLIMITED_TRIES } from '../../shared/api';
-import { goalValue, MAP_NAMES } from '../../shared/days';
+import { goalValue } from '../../shared/days';
 import { DRIFT_TEXT, bugIcon, carIcon } from '../modes';
 import { sfx } from '../sfx';
 import { charIcon } from '../sprites';
@@ -46,9 +46,9 @@ const HOUSE: { name: string; character: CharacterId; score: number }[] = [
 
 /** Offline drift "scores": bugs and how long the car lasted. */
 const HOUSE_DRIFT: { name: string; character: CharacterId; score: number; timeMs: number }[] = [
-  { name: 'PUFF (HOUSE)', character: 'puff', score: 40, timeMs: 180_000 },
-  { name: 'VOLT (HOUSE)', character: 'volt', score: 25, timeMs: 132_000 },
-  { name: 'MOCHI (HOUSE)', character: 'mochi', score: 12, timeMs: 75_000 },
+  { name: 'PUFF (HOUSE)', character: 'puff', score: 410, timeMs: 141_000 },
+  { name: 'VOLT (HOUSE)', character: 'volt', score: 260, timeMs: 96_000 },
+  { name: 'MOCHI (HOUSE)', character: 'mochi', score: 140, timeMs: 58_000 },
 ];
 
 let shown = 0;
@@ -81,7 +81,7 @@ function paintCard(v: StartView): void {
   $('twist-k').textContent = v.mode === 'past' ? 'THAT DAY' : 'TODAY';
   $('twist-name').textContent = v.twistName.toUpperCase();
   $('twist-desc').textContent = v.twistDesc;
-  $('twist-map').textContent = `ON THE ${MAP_NAMES[v.map].toUpperCase()}`;
+  $('twist-map').textContent = 'A NEW DESK EVERY RUN';
   setSrc('twist-icon', `/art/twists/${v.twistId}.png`);
   setSrc('twist-desk', `/art/maps/${v.map}_thumb.png`);
 }

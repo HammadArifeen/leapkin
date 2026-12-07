@@ -1,8 +1,10 @@
 extends Node2D
 # Leapkin Drift: a top-down drift shooter on Leapkin's desk. The kart never stops. Hold left or right to drift it round;
 # hold one way to charge a boost that fires when you let go. It shoots the
-# nearest bug by itself. Bugs come in waves, faster and bigger as the clock
-# runs. Survive 3:00. Gifts give you a pick of two upgrades; hearts heal.
+# nearest bug by itself. Bugs come in waves, faster, bigger and tougher as
+# the clock runs, and tougher kinds join: skitters, armoured beetles and
+# spitters that lob goo. Survive 3:00. Gifts give you a pick of two
+# upgrades; the rare hearts heal.
 # Today's drift board counts the bugs you squash.
 #
 # Same desk, HUD, layout, juice and bridge as the hop mode (level.gd). With
@@ -36,16 +38,19 @@ const SFX := {
 	"pick": preload("res://leapkin/drift/sfx/again.wav"),
 	"death": preload("res://leapkin/drift/sfx/death.wav"),
 	"screech": preload("res://leapkin/drift/sfx/screech.wav"),
+	"spit": preload("res://leapkin/drift/sfx/laserShoot.wav"),
+	"plink": preload("res://leapkin/drift/sfx/click.wav"),
 }
 
 # Numbers tuned for Leapkin's floor.
 const GAME_TIME := 180.0
 const VISION := 72.0          # auto-aim and zap reach
-const BUG_SPEED := Vector2(18.0, 26.0)   # start -> 3:00
+const BUG_SPEED := Vector2(20.0, 31.0)   # start -> 3:00
 const BUG_R := 4.0
 const BUG_PUSH := 2.2         # how hard bugs shove each other apart (swarms spread wide)
 const BUG_SPACE := 22.0
-const MAX_BUGS := 170         # past this, waves hold their drip (keeps phones smooth)
+const MAX_BUGS := 140         # past this, waves hold their drip (keeps phones smooth)
+const NEIGHBOURS := 8         # a bug is shoved by at most this many others
 const KART_HIT := 7.0         # bug to kart, centre to centre
 const SPAWN_GAP := 50.0       # waves and pickups land at least this far from the kart
 const WAVE_FIRST := 2.0
@@ -57,12 +62,34 @@ const WAVE_SIZE := Vector2(7.0, 30.0)   # bugs per wave, start -> 3:00
 const WAVE_R := 15.0
 const GIFT_EVERY := 15.0
 const GIFT_R := 14.0
-const HEART_FIRST := 20.0
-const HEART_EVERY := 15.0
+const HEART_FIRST := 25.0
+const HEART_EVERY := 26.0
 const HEART_R := 10.0
 const BOOM_R := 13.0
 const MAX_HP := 5
 const MILESTONE := 50
+# The bug kinds: hit points, speed (x the swarm's), size, and when they
+# start turning up. Every bug takes one more hit each HP_RAMP seconds.
+const KINDS := {
+	"mite": {"hp": 1, "speed": 1.0, "r": 4.0},
+	"skitter": {"hp": 1, "speed": 1.75, "r": 4.0},
+	"beetle": {"hp": 5, "speed": 0.6, "r": 6.5},
+	"spitter": {"hp": 2, "speed": 0.8, "r": 5.0},
+}
+const KIND_COL := {"mite": Color("ff3b30"), "skitter": Color("ff9124"), "beetle": Color("8f6bff"), "spitter": Color("ff3bd0")}
+# The first of each new kind gets a heads-up.
+const KIND_NEWS := {
+	"skitter": "SKITTERS: FAST!",
+	"beetle": "BEETLES: ARMOURED!",
+	"spitter": "SPITTERS: DODGE THE GOO!",
+}
+const HP_RAMP := 70.0
+const SPIT_RANGE := 95.0      # spitters lob goo at a kart this close
+const SPIT_KEEP := 55.0       # and try to hang back about this far
+const SPIT_EVERY := Vector2(3.0, 1.9)   # seconds between globs, start -> 3:00
+const GOO_SPEED := 60.0
+const GOO_HIT := 7.0
+const MAX_SPITTERS := 6
 
 # what Game.level users read in the hop level
 var _score := 0
@@ -79,6 +106,8 @@ var bugs := []
 var shots := []
 var waves := []
 var pickups := []
+var goos := []
+var _seen_kinds := {}
 var hearts_row: Node2D
 
 var _idle := false
@@ -106,6 +135,7 @@ var _slow_until := 0         # OS ticks (real ms) when the current slow-mo ends
 var _combo := 0              # squashes close together, for the "X8!" pop
 var _combo_t := 0.0
 var _combo_at := Vector2.ZERO
+var _frame := 0
 var _grid := {}              # live bugs by 22 px cell, rebuilt every physics frame
 var _perf_t := -1.0          # test-only: report frame cost (debugPerf, practice)
 var _perf_max := 0.0
@@ -186,10 +216,10 @@ func _build_hud() -> void:
 	# the score pill counts bugs; the stat pill is the clock
 	var icon := AtlasTexture.new()
 	icon.atlas = BUG_TEX
-	icon.region = Rect2(0, 0, 16, 16)
+	icon.region = Rect2(0, 0, BUG_TEX.get_width() / 2, BUG_TEX.get_height())
 	var gem: TextureRect = stage.score_box.get_child(0)
 	gem.texture = icon
-	gem.rect_position = Vector2(3, 3)
+	gem.rect_position = Vector2(2, 3)
 	# drift counts run past 999: a wider pill
 	stage.score_box.rect_size = Vector2(76, 22)
 	stage.score_box.rect_pivot_offset = stage.score_box.rect_size / 2.0
@@ -299,6 +329,7 @@ func _physics_process(delta: float) -> void:
 
 	_move_bugs(delta)
 	_move_shots(delta)
+	_move_goo(delta)
 	_drip_waves(delta)
 	if kart.visible and (_running or _idle):
 		_auto_fire(delta)
@@ -413,6 +444,7 @@ func _build_grid() -> void:
 			_grid[k] = [b]
 
 
+# The (up to nine) grid cells round p: a list of lists, so nothing is copied.
 func _near(p: Vector2) -> Array:
 	var out := []
 	var k := _cell(p)
@@ -420,7 +452,7 @@ func _near(p: Vector2) -> Array:
 		for dy in [-1, 0, 1]:
 			var c = _grid.get(k + dx + dy)
 			if c:
-				out += c
+				out.append(c)
 	return out
 
 
@@ -429,34 +461,142 @@ func _move_bugs(delta: float) -> void:
 	var chase: bool = kart.visible and (_running or _idle)
 	var speed: float = lerp(BUG_SPEED.x, BUG_SPEED.y, clamp(_time / GAME_TIME, 0.0, 1.0))
 	_build_grid()
-	for b in bugs:
+	_frame += 1
+	for i in bugs.size():
+		var b = bugs[i]
 		if b.dead:
 			continue
 		var d := Vector2.ZERO
 		if chase:
-			d = (target - b.position).normalized()
-		for o in _near(b.position):
-			if o == b or o.dead:
-				continue
-			var v: Vector2 = b.position - o.position
-			var l2: float = v.length_squared()
-			if l2 < BUG_SPACE * BUG_SPACE and l2 > 0.01:
-				d += BUG_PUSH * v / l2
+			var to: Vector2 = target - b.position
+			d = to.normalized()
+			if b.kind == "spitter":
+				# hold off at range, circling, and spit
+				var gap: float = to.length()
+				d = d * clamp((gap - SPIT_KEEP) / 20.0, -1.0, 1.0) + d.tangent() * 0.6
+				if _running:
+					b.spit_t -= delta
+					if b.spit_t <= 0.0:
+						b.spit_t = _spit_gap()
+						if gap < SPIT_RANGE:
+							_spit(b)
+		# Shoving apart is the costly bit in a big swarm: each bug redoes it
+		# every other frame, from at most NEIGHBOURS close bugs.
+		if (i + _frame) % 2 == 0:
+			b.sep = Vector2.ZERO
+			var n := 0
+			for cell in _near(b.position):
+				for o in cell:
+					if o == b:
+						continue
+					var v: Vector2 = b.position - o.position
+					var l2: float = v.length_squared()
+					if l2 < BUG_SPACE * BUG_SPACE and l2 > 0.01:
+						b.sep += BUG_PUSH * v / l2
+						n += 1
+						if n >= NEIGHBOURS:
+							break
+				if n >= NEIGHBOURS:
+					break
+		d += b.sep
 		if d == Vector2.ZERO:
 			continue
 		d = d.normalized()
-		b.position += d * speed * delta
+		b.position += d * speed * b.speed_k * delta
 		b.position.x = clamp(b.position.x, -Leapkin.ARENA.x + 3, Leapkin.ARENA.x - 3)
 		b.position.y = clamp(b.position.y, -Leapkin.ARENA.y + 3, Leapkin.ARENA.y - 3)
 		b.face(d, delta)
 
 
 func _spawn_bug(at: Vector2) -> void:
+	var kind := _pick_kind()
+	var spec: Dictionary = KINDS[kind]
 	var b = Things.Bug.new()
+	b.setup(kind, int(spec["hp"]) + int(_time / HP_RAMP), float(spec["r"]), float(spec["speed"]))
 	b.position = at
+	if kind == "spitter":
+		b.spit_t = _spit_gap()
 	add_child(b)
 	bugs.append(b)
-	_burst(at, Color("ff3b30"), 8.0)
+	_burst(at, KIND_COL[kind], 8.0)
+	if _running and KIND_NEWS.has(kind) and not _seen_kinds.has(kind):
+		_seen_kinds[kind] = true
+		juice.slap(KIND_NEWS[kind], Juice.PILL_WHITE, KIND_COL[kind].darkened(0.3), Vector2(0, -56), Juice.FONT10, 1.2)
+
+
+# What the next bug out of a wave is. One draw a bug from the day's stream,
+# so everyone's waves hatch the same mix.
+func _pick_kind() -> String:
+	var t: float = _time if not _idle else 90.0
+	var roll: float = _places.randf()
+	var p_spit: float = 0.0 if t < 50.0 else min(0.08, 0.03 + (t - 50.0) / 2600.0)
+	var p_beetle: float = 0.0 if t < 30.0 else min(0.16, (t - 30.0) / 560.0)
+	var p_skit: float = 0.0 if t < 12.0 else min(0.3, (t - 12.0) / 280.0)
+	if roll < p_spit:
+		var n := 0
+		for b in bugs:
+			if not b.dead and b.kind == "spitter":
+				n += 1
+		return "spitter" if n < MAX_SPITTERS else "mite"
+	roll -= p_spit
+	if roll < p_beetle:
+		return "beetle"
+	roll -= p_beetle
+	if roll < p_skit:
+		return "skitter"
+	return "mite"
+
+
+func _spit_gap() -> float:
+	var k: float = clamp(_time / GAME_TIME, 0.0, 1.0)
+	return lerp(SPIT_EVERY.x, SPIT_EVERY.y, k) * _rolls.randf_range(0.8, 1.2)
+
+
+func _spit(b) -> void:
+	var g = Things.Goo.new()
+	var aim: Vector2 = (kart.position - b.position).normalized()
+	g.position = b.position + aim * 5.0
+	g.vel = aim * GOO_SPEED
+	add_child(g)
+	goos.append(g)
+	_pop(g.position, Color("ff3bd0"), 5.0, 0.12)
+	_sfx("spit", -14.0, 0.3)
+
+
+func _move_goo(delta: float) -> void:
+	var lim: Vector2 = Leapkin.ARENA + Vector2(6, 6)
+	var hurts: bool = _running and kart.visible and kart.ghost_t <= 0.0 \
+		and not (kart.boosting and stats.boost_invincible > 0.0)
+	var i := goos.size() - 1
+	while i >= 0:
+		var g = goos[i]
+		g.position += g.vel * delta
+		g.life -= delta
+		var gone: bool = g.life <= 0.0 or abs(g.position.x) > lim.x or abs(g.position.y) > lim.y
+		if not gone and hurts and kart.position.distance_squared_to(g.position) < GOO_HIT * GOO_HIT:
+			gone = true
+			hurts = false
+			_hurt("goo")
+		if gone:
+			_pop(g.position, Color("ff3bd0"), 4.0, 0.12)
+			g.queue_free()
+			goos.remove(i)
+		i -= 1
+
+
+# A hit for dmg points. Armour flashes white and gets knocked back; the
+# last point squashes it.
+func _damage(b, killer: String, dmg: int, from: Vector2) -> void:
+	if b.dead:
+		return
+	b.hp -= dmg
+	if b.hp <= 0:
+		_kill(b, killer)
+		return
+	b.hurt()
+	b.position += (b.position - from).normalized() * (2.0 if b.kind == "beetle" else 4.0)
+	_pop(b.position, Color.white, 3.5, 0.08)
+	_sfx("plink", -14.0, 0.3)
 
 
 # killer: "shot", "orb", "boom", "zap" or "" (cleared at the end, not counted)
@@ -468,13 +608,17 @@ func _kill(b, killer: String) -> void:
 	if killer == "":
 		_burst(b.position, Color.white, 8.0)
 		return
-	_pop(b.position, Color.white, 6.0)
-	for i in 3:
+	var big: bool = b.kind == "beetle"
+	_pop(b.position, Color.white, 9.0 if big else 6.0)
+	var col: Color = KIND_COL[b.kind]
+	for i in (6 if big else 3):
 		var s = Things.Spark.new()
 		s.position = b.position
 		s.vel = Vector2.RIGHT.rotated(rand_range(0, TAU)) * rand_range(40, 80)
-		s.col = Color("ff3b30") if i == 0 else Color.white
+		s.col = col if i % 3 == 0 else Color.white
 		add_child(s)
+	if big and Game.camera:
+		Game.camera.shake(0.5)
 	_sfx("squash", -8.0, 0.3)
 	if _running:
 		_combo += 1
@@ -575,19 +719,22 @@ func _move_shots(delta: float) -> void:
 		s.life -= delta
 		var gone: bool = s.life <= 0.0 or abs(s.position.x) > lim.x or abs(s.position.y) > lim.y
 		if not gone:
-			for b in _near(s.position):
-				if b.dead or s.hit.has(b):
-					continue
-				if s.position.distance_squared_to(b.position) < pow(BUG_R + s.r, 2):
-					if s.orb:
-						s.hit.append(b)
-						_kill(b, "orb")
-					else:
-						_kill(b, "shot")
-						if s.crit:
-							_crit(s.position)
-						gone = true
-						break
+			for cell in _near(s.position):
+				for b in cell:
+					if b.dead or s.hit.has(b):
+						continue
+					if s.position.distance_squared_to(b.position) < pow(b.r + s.r, 2):
+						if s.orb:
+							s.hit.append(b)
+							_damage(b, "orb", 2, s.position - s.vel)
+						else:
+							_damage(b, "shot", 2 if s.crit else 1, s.position - s.vel)
+							if s.crit:
+								_crit(s.position)
+							gone = true
+							break
+				if gone:
+					break
 		if gone:
 			s.queue_free()
 			shots.remove(i)
@@ -598,8 +745,8 @@ func _crit(at: Vector2) -> void:
 	_burst(at, Color("1d9bf0"), 12.0)
 	_pop(at, Color("a8dcff"), 7.0)
 	for b in bugs:
-		if not b.dead and at.distance_to(b.position) < 10.0 + BUG_R:
-			_kill(b, "boom")
+		if not b.dead and at.distance_to(b.position) < 10.0 + b.r:
+			_damage(b, "boom", 2, at)
 
 
 func _boom(at: Vector2) -> void:
@@ -611,8 +758,8 @@ func _boom(at: Vector2) -> void:
 	if Game.camera:
 		Game.camera.shake(1.0)
 	for b in bugs:
-		if not b.dead and at.distance_to(b.position) < bm.r + BUG_R:
-			_kill(b, "boom")
+		if not b.dead and at.distance_to(b.position) < bm.r + b.r:
+			_damage(b, "boom", 3, at)
 
 
 func _zaps(delta: float) -> void:
@@ -635,7 +782,7 @@ func _shock(b) -> void:
 	bolt.setup(kart.position, b.position)
 	add_child(bolt)
 	_sfx("zap", -10.0, 0.2)
-	_kill(b, "zap")
+	_damage(b, "zap", 2, kart.position)
 
 
 # ------------------------------------------------------------------ the kart
@@ -646,12 +793,14 @@ func _hits() -> void:
 	if kart.boosting and stats.boost_invincible > 0.0:
 		return
 	for b in bugs:
-		if not b.dead and kart.position.distance_squared_to(b.position) < KART_HIT * KART_HIT:
-			_hurt()
+		if not b.dead and kart.position.distance_squared_to(b.position) < pow(KART_HIT + b.r - BUG_R, 2):
+			_hurt(b.kind)
 			return
 
 
-func _hurt() -> void:
+func _hurt(by: String) -> void:
+	if _perf_t >= 0.0:
+		Leapkin.emit({"type": "perf_hit", "t": stepify(_time, 0.1), "by": by})
 	if _god:
 		kart.ghost_t = 1.0
 		return
@@ -898,6 +1047,10 @@ func _win() -> void:
 	for w in waves:
 		w.queue_free()
 	waves.clear()
+	for g in goos:
+		_pop(g.position, Color.white, 4.0, 0.12)
+		g.queue_free()
+	goos.clear()
 	kart.frozen = true
 	_confetti()
 	_flash(Color(1, 1, 1, 0.5), 0.3)

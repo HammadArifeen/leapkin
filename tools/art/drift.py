@@ -27,7 +27,6 @@ SH = (45, 22, 5, 90)
 KART_DIRS = 16
 BUG_DIRS = 8
 INK = C['ink']
-BUG_RED, BUG_HI, BUG_SH, BUG_DK = rgba('#ff3b30'), rgba('#ffa28a'), rgba('#dc1f2c'), rgba('#3b0a10')
 
 
 def c(h, a=255):
@@ -132,39 +131,101 @@ def kart_sheet(cid):
     return out
 
 
-# ------------------------------------------------------------------ doodle bug
+# ------------------------------------------------------------------ doodle bugs
 
-def bug(frame):
-    """A bright red beetle scuttling right, 11x10, legs alternating per frame.
-    Red is the danger colour: on the dark tracks it is the one thing
-    that reads as "run" at a glance."""
-    img = new(11, 10)
-    leg = c('#7a121c')
-    off = (0, 1) if frame == 0 else (1, 0)
-    for i, lx in enumerate((3, 5, 7)):
-        o = off[i % 2]
-        put(img, lx - o, 0, leg); put(img, lx - o + 1, 1, leg)
-        put(img, lx - (1 - o), 9, leg); put(img, lx - (1 - o) + 1, 8, leg)
-    shaded_ellipse(img, 4.8, 5.0, 4.4, 3.6, BUG_RED, BUG_HI, BUG_SH, outline=BUG_DK)
-    # the split between the wing cases, and two spots
-    for x in range(2, 7):
-        put(img, x, 5, BUG_SH)
-    # head and eyes at the front
-    shaded_ellipse(img, 8.7, 5.0, 1.9, 2.2, BUG_DK, c('#5a0e16'), BUG_DK)
-    put(img, 9, 4, C['white']); put(img, 9, 6, C['white'])
+# Four kinds, one colour each, so a swarm reads at a glance on the dark
+# tracks: red mites, orange skitters (fast), violet beetles (armoured) and
+# magenta spitters (they lob goo). Legs and heads are near-black, the rim is
+# a pale tint of the body, so bugs stand off the floor and off each other.
+BUGS = {
+    'mite': ('#ff3b30', '#ffa28a', '#c81a26', '#2a0609', '#ffd9d2'),
+    'skitter': ('#ff9124', '#ffd08a', '#cf5a0c', '#2e1203', '#ffe6c2'),
+    'beetle': ('#8f6bff', '#d2c2ff', '#5636cc', '#140a33', '#e4dcff'),
+    'spitter': ('#ff3bd0', '#ffb3ee', '#b8168f', '#2e0424', '#ffd6f4'),
+}
+
+
+def _eye(img, x, y, dk):
+    """A big 2x2 eye looking ahead (right): white, pupil at the front."""
+    rect(img, x, y, 2, 2, C['white'])
+    put(img, x + 1, y + 1, dk)
+
+
+def bug(kind, frame):
+    """One bug walking right, seen from the side (the game flips it to walk
+    left). Side views stay crisp: rotated 11 px pixel art turns to mush."""
+    base, hi, sh, dk, _ = (c(h) for h in BUGS[kind])
+    f = frame
+    if kind == 'mite':          # a round red ladybird
+        img = new(13, 11)
+        for i, lx in enumerate((3, 6, 9)):
+            o = (i + f) % 2
+            put(img, lx, 8, dk); put(img, lx - 1 + 2 * o, 9, dk)
+        shaded_ellipse(img, 5.5, 4.6, 5.0, 4.0, base, hi, sh, outline=dk)
+        put(img, 3, 3, dk); put(img, 6, 2, dk); put(img, 4, 6, dk)       # spots
+        shaded_ellipse(img, 10.3, 5.2, 2.0, 2.2, sh, sh, sh, outline=dk)   # head
+        _eye(img, 10, 4, dk)
+        put(img, 12, 2, dk); put(img, 11, 1, dk)                          # feeler
+    elif kind == 'skitter':     # low and long-legged: it's fast
+        img = new(14, 10)
+        for i, lx in enumerate((2, 5, 8)):
+            o = (i + f) % 2
+            put(img, lx, 7, dk); put(img, lx - 1 + 2 * o, 8, dk)
+        shaded_ellipse(img, 5.6, 4.0, 5.0, 3.2, base, hi, sh, outline=dk)
+        put(img, 3, 3, sh); put(img, 5, 3, sh); put(img, 7, 3, sh)       # stripes
+        shaded_ellipse(img, 10.6, 4.2, 1.9, 1.9, sh, sh, sh, outline=dk)
+        _eye(img, 10, 3, dk)
+        put(img, 12, 2, dk); put(img, 13, 1, dk); put(img, 13, 3, dk)    # feelers
+    elif kind == 'beetle':      # a big armoured dome with a horn
+        img = new(18, 14)
+        for i, lx in enumerate((4, 8, 12)):
+            o = (i + f) % 2
+            put(img, lx, 11, dk); put(img, lx - 1 + 2 * o, 12, dk)
+        shaded_ellipse(img, 7.6, 6.0, 6.8, 5.4, base, hi, sh, outline=dk)
+        for y in range(2, 11):
+            put(img, 7, y, sh)                                            # plate seams
+        for x in range(2, 13):
+            put(img, x, 8, sh)
+        put(img, 4, 3, C['white']); put(img, 5, 3, C['white'])           # shine
+        shaded_ellipse(img, 14.4, 7.0, 2.3, 2.6, sh, sh, sh, outline=dk)
+        _eye(img, 14, 6, dk)
+        put(img, 16, 4, dk); put(img, 17, 3, dk); put(img, 17, 2, dk); put(img, 16, 5, dk)   # horn
+    else:                       # spitter: a fat sac with a snout
+        img = new(16, 12)
+        for i, lx in enumerate((3, 6, 9)):
+            o = (i + f) % 2
+            put(img, lx, 10, dk); put(img, lx - 1 + 2 * o, 11, dk)
+        shaded_ellipse(img, 6.0, 5.2, 5.6, 4.8, base, hi, sh, outline=dk)
+        for (x, y) in ((3, 3), (5, 6), (8, 3), (3, 7)):
+            put(img, x, y, hi)                                            # spots on the sac
+        shaded_ellipse(img, 11.4, 5.6, 2.2, 2.4, sh, sh, sh, outline=dk)
+        _eye(img, 11, 4, dk)
+        rect(img, 13, 6, 3, 3, dk)                                        # snout
+        rect(img, 13, 7, 2, 1, hi)
     return img
 
 
-def bug_sheet():
-    cell = 16
-    out = new(cell * BUG_DIRS, cell * 2)
-    for f in range(2):
-        b = bug(f)
-        for i in range(BUG_DIRS):
-            fr = stickerize(rotated(b, i * 360 / BUG_DIRS, 14), border=1, shadow=(1, 2),
-                            shadow_col=(0, 0, 0, 150), border_col=BUG_DK)[0]
-            out.alpha_composite(fr, (i * cell + (cell - fr.width) // 2, f * cell + (cell - fr.height) // 2))
+def bug_sheet(kind):
+    """2 walk frames side by side, with a pale rim and a drop shadow."""
+    rim = c(BUGS[kind][4])
+    frames = [stickerize(bug(kind, f), border=1, shadow=(1, 2), shadow_col=(0, 0, 0, 150), border_col=rim)[0]
+              for f in range(2)]
+    w, h = frames[0].size
+    out = new(w * 2, h)
+    for f, fr in enumerate(frames):
+        out.alpha_composite(fr, (f * w, 0))
     return out
+
+
+def goo():
+    """A spitter's glob: magenta with a white core and a dark rim. Slow and
+    big, so it can always be seen coming."""
+    img = new(9, 9)
+    base, hi, sh, dk, _ = (c(h) for h in BUGS['spitter'])
+    shaded_ellipse(img, 4.0, 4.0, 4.1, 4.1, base, hi, sh, outline=dk)
+    rect(img, 3, 3, 2, 2, C['white'])
+    put(img, 2, 2, hi)
+    return stickerize(img, border=1, shadow=(1, 2), shadow_col=(0, 0, 0, 150), border_col=c(BUGS['spitter'][4]))[0]
 
 
 # ------------------------------------------------------------------ shots and pickups
@@ -381,7 +442,9 @@ def save(img, rel, web=False):
 def main():
     for cid in chars.ORDER:
         save(kart_sheet(cid), f'kart_{cid}.png', web=True)
-    save(bug_sheet(), 'bug.png')
+    for kind in BUGS:
+        save(bug_sheet(kind), 'bug.png' if kind == 'mite' else f'bug_{kind}.png')
+    save(goo(), 'goo.png')
     save(pellet(C['yel'], C['yel_hi'], C['yel_sh']), 'shot.png')
     save(pellet(c('#1d9bf0'), c('#a8dcff'), c('#0f6bb0')), 'shot_crit.png')   # blue: red is for bugs
     save(gumball(), 'orb.png')

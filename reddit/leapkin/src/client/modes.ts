@@ -37,7 +37,7 @@ export const DRIFT_TEXT = {
   name: 'BUG SQUASH',
   desc: 'SQUASH AS MANY BUGS AS YOU CAN BEFORE YOU WRECK OR THE CLOCK RUNS OUT.',
   how: 'HOLD LEFT OR RIGHT TO DRIFT. LET GO TO BOOST.',
-  aside: 'YOU SHOOT BY YOURSELF. LAST 3:00!',
+  aside: 'YOU SHOOT BY YOURSELF. DODGE THE GOO!',
 } as const;
 
 // ------------------------------------------------------------- pixel icons

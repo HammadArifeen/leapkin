@@ -13,8 +13,9 @@ const DEFAULT_TWIST := {
 const CHARACTERS := ["leapkin", "puff", "volt", "mochi", "duke", "ember"]
 # Game modes: hop (dodge-and-grab) and drift (a drift shooter). The page picks one; each has its own scene, tries and boards.
 const SCENES := {"hop": "res://game/Level.tscn", "drift": "res://leapkin/drift/Drift.tscn"}
-const MAPS := ["mat", "notebook", "cork", "graph", "kraft", "desk", "chalk", "blueprint", "sketch"]
-const DRIFT_MAPS := ["nightmat", "slate", "mousepad", "griptape"]   # dark tracks, for contrast
+const MAPS := ["mat", "notebook", "cork", "graph", "kraft", "desk", "chalk", "blueprint", "sketch",
+	"picnic", "treasure", "music"]
+const DRIFT_MAPS := ["nightmat", "slate", "mousepad", "griptape", "vinyl", "denim", "starmap"]   # dark tracks, for contrast
 # Each mode's loop (tools/music.py), kept well under the sound effects.
 const MUSIC := {"hop": preload("res://leapkin/music/hop.ogg"), "drift": preload("res://leapkin/music/drift.ogg")}
 const MUSIC_DB := -9.0
@@ -249,30 +250,24 @@ static func seed_for(day_seed: int, key: String) -> int:
 	return h
 
 
+# Every run lands on a fresh desk, never the one just played. The desk is
+# only the floor, so a daily run is still the same run for everyone.
 func pick_map() -> String:
-	# A daily run is on the day's desk (same for everyone); free play shuffles.
-	var day_map := str(config.get("map", ""))
-	if MAPS.has(day_map):
-		last_map = day_map
-		return day_map
-	var options := []
-	for m in MAPS:
-		if m != last_map:
-			options.append(m)
-	last_map = options[randi() % options.size()]
-	return last_map
+	return _fresh_map(MAPS)
 
 
+# Drift has its own dark tracks, picked the same way.
 func pick_drift_map() -> String:
-	# Drift has its own dark tracks. A daily run maps the day's desk onto one,
-	# so everyone races the same track; free play shuffles.
-	var day_map := str(config.get("map", ""))
-	var i := MAPS.find(day_map)
-	if i >= 0:
-		last_map = DRIFT_MAPS[i % DRIFT_MAPS.size()]
-		return last_map
+	return _fresh_map(DRIFT_MAPS)
+
+
+func _fresh_map(pool: Array) -> String:
+	var forced := str(config.get("debugMap", ""))   # test-only, practice
+	if pool.has(forced) and not bool(config.get("ranked", false)):
+		last_map = forced
+		return forced
 	var options := []
-	for m in DRIFT_MAPS:
+	for m in pool:
 		if m != last_map:
 			options.append(m)
 	last_map = options[randi() % options.size()]

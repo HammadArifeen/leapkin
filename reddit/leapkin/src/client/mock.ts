@@ -89,15 +89,15 @@ const allTime: BoardRow[] = empty
 
 // Drifters: bugs squashed and how long their car lasted (3:00 = survived).
 const DRIFTERS: [string, number, number, CharacterId][] = [
-  ['skid_marks', 48, 180_000, 'volt'],
-  ['gemgoblin', 41, 180_000, 'puff'],
-  ['handbrake_hank', 41, 152_300, 'duke'],
-  ['bugzapper3000', 36, 171_800, 'ember'],
-  ['pixelpancake', 30, 133_400, 'mochi'],
-  ['drift_king_kev', 27, 180_000, 'leapkin'],
-  ['notabomb', 22, 98_600, 'duke'],
-  ['sticky_fingers', 15, 77_100, 'puff'],
-  ['quiet_quokka', 9, 51_900, 'leapkin'],
+  ['skid_marks', 702, 180_000, 'volt'],
+  ['gemgoblin', 455, 148_200, 'puff'],
+  ['handbrake_hank', 410, 139_300, 'duke'],
+  ['bugzapper3000', 318, 112_800, 'ember'],
+  ['pixelpancake', 271, 96_400, 'mochi'],
+  ['drift_king_kev', 240, 88_000, 'leapkin'],
+  ['notabomb', 176, 69_600, 'duke'],
+  ['sticky_fingers', 133, 52_100, 'puff'],
+  ['quiet_quokka', 61, 31_900, 'leapkin'],
 ];
 
 const driftBoard: BoardRow[] = empty

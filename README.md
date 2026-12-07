@@ -6,7 +6,8 @@ hackathon (December 2026). Two modes on one desk:
 - **Leapkin** (hop): hop over the stationery, grab gems, one hit ends the
   run.
 - **Leapkin Drift**: drift a kart round a dark track, boost, auto-fire at
-  swarms of red bugs and last 3:00.
+  swarms of bugs (fast skitters, armoured beetles, goo-spitting spitters)
+  and last 3:00.
 
 Everyone plays the same seeded day, with daily tries, Today and All-time
 boards for each mode, streaks, a sticker book, and (in hop) ghosts of other

@@ -1,4 +1,4 @@
-"""The nine Leapkin desks (160x208 floors), with printed and doodled detail.
+"""The twelve Leapkin desks (160x208 floors), with printed and doodled detail.
 
 Detail stays low-contrast so hazards, gems and players always read on top.
 Every desk is seeded, so rebuilding gives the same art.
@@ -23,8 +23,12 @@ THEMES = {
     'chalk': dict(name='CHALKBOARD', board='#e9e2d6', dot='#d8cdbc'),
     'blueprint': dict(name='BLUEPRINT', board='#e1e8f2', dot='#cad6e6'),
     'sketch': dict(name='SKETCHBOOK', board='#f3e7ee', dot='#e4d2de'),
+    'picnic': dict(name='PICNIC CLOTH', board='#e4eef8', dot='#cddff2'),
+    'treasure': dict(name='TREASURE MAP', board='#f5ead2', dot='#e7d5ae'),
+    'music': dict(name='SHEET MUSIC', board='#f1ece2', dot='#e2d9c8'),
 }
-MAP_ORDER = ['mat', 'notebook', 'cork', 'graph', 'kraft', 'desk', 'chalk', 'blueprint', 'sketch']
+MAP_ORDER = ['mat', 'notebook', 'cork', 'graph', 'kraft', 'desk', 'chalk', 'blueprint', 'sketch',
+             'picnic', 'treasure', 'music']
 
 
 # ------------------------------------------------------------------ helpers
@@ -658,8 +662,143 @@ def arena_sketch():
     return img
 
 
+def arena_picnic():
+    """A blue gingham picnic cloth: woven checks, crumbs, a paper plate and
+    a line of ants marching to it."""
+    rnd = random.Random(29)
+    img = fill('#fbf8f1')
+    both, one = hexc('#b3cfee'), hexc('#dbe8f6')
+    for y in range(AH):
+        for x in range(AW):
+            a, b = (x // 10) % 2 == 0, (y // 10) % 2 == 0
+            if a and b:
+                img.putpixel((x, y), both)
+            elif a or b:
+                img.putpixel((x, y), one)
+    for y in range(AH):
+        for x in range(y % 3, AW, 3):
+            blend(img, x, y, hexc('#ffffff', 34))      # the weave
+    noise(img, rnd, 500, [hexc('#ffffff', 60), hexc('#9fbfe4', 60)])
+    # a paper plate with a scalloped rim
+    cx, cy = 112, 64
+    disc(img, cx + 2, cy + 3, 24, 24, hexc('#2d4a6b', 40))
+    disc(img, cx, cy, 24, 24, hexc('#fffdf8'))
+    for i in range(36):
+        t = i / 36 * math.tau
+        blend(img, cx + math.cos(t) * 21, cy + math.sin(t) * 21, hexc('#e3dccd'))
+    ring(img, cx, cy, 15, hexc('#ece5d6'))
+    for _ in range(6):
+        box(img, cx + rnd.randrange(-9, 9), cy + rnd.randrange(-9, 9), 2, 1, hexc('#d9a35c', 210))
+    # crumbs everywhere
+    for _ in range(30):
+        box(img, rnd.randrange(6, AW - 6), rnd.randrange(6, AH - 6), rnd.choice((1, 2)), 1, hexc('#d9a35c', 190))
+    # an ant trail from the corner to the plate
+    ink = hexc('#3a2a20', 200)
+    for i in range(15):
+        k = i / 14
+        x = 18 + (cx - 30 - 18) * k + math.sin(k * 7) * 6
+        y = 190 - (190 - cy - 18) * k
+        box(img, x, y, 2, 1, ink)
+        blend(img, x + 2, y, ink)
+        blend(img, x, y + 1, hexc('#3a2a20', 90))
+    # a napkin folded in the corner
+    for yy in range(151, 186):
+        line(img, 9, yy, 9 + (186 - yy) * 34 // 36 - 1, yy, hexc('#ffb3a8', 90))
+    poly(img, [(8, 150), (44, 150), (8, 186)], hexc('#e8443c', 70))
+    text(img, 'PICNIC', 98, 186, hexc('#2d4a6b', 70))
+    return img
+
+
+def arena_treasure():
+    """A treasure map: old parchment, a dotted trail over hills, palms and
+    sea to the X, and a compass rose."""
+    rnd = random.Random(31)
+    img = fill('#f2e2bb')
+    noise(img, rnd, 1800, [hexc('#ead6a8'), hexc('#f7ebcb'), hexc('#e4cd9a')])
+    # scorched edges
+    for y in range(AH):
+        for x in range(AW):
+            d = min(x, y, AW - 1 - x, AH - 1 - y)
+            if d < 10:
+                blend(img, x, y, hexc('#b88a4a', int((10 - d) * 9 + rnd.randrange(0, 12))))
+    ink = hexc('#6b4a2a', 150)
+    faint = hexc('#6b4a2a', 80)
+    # the sea in the lower left, wavy lines
+    for row in range(5):
+        y0 = 150 + row * 10
+        for x in range(8, 70 - row * 6, 8):
+            ring(img, x + (row % 2) * 4, y0, 3, hexc('#3f86b0', 110), math.pi, math.tau)
+    # hills
+    for (hx, hy, w) in ((40, 60, 16), (60, 52, 20), (84, 62, 14)):
+        poly(img, [(hx - w // 2, hy), (hx, hy - w // 2), (hx + w // 2, hy)], ink, closed=False)
+        line(img, hx - 2, hy - w // 2 + 3, hx + 1, hy - w // 2 + 5, faint)
+    # palm trees
+    for (px, py) in ((122, 132), (134, 140)):
+        line(img, px, py, px + 2, py - 14, ink)
+        for a in (-2.6, -2.0, -1.2, -0.6):
+            line(img, px + 2, py - 14, px + 2 + math.cos(a) * 7, py - 14 + math.sin(a) * 4 + 3, hexc('#3c6e3a', 150))
+    # the trail to the X
+    trail = [(30, 120), (52, 102), (74, 108), (96, 88), (110, 104), (120, 96), (132, 78)]
+    for i in range(len(trail) - 1):
+        line(img, trail[i][0], trail[i][1], trail[i + 1][0], trail[i + 1][1], hexc('#c8302b', 150), dash=(2, 2))
+    xx, xy = 136, 74
+    line(img, xx - 4, xy - 4, xx + 4, xy + 4, hexc('#c8302b', 200))
+    line(img, xx - 4, xy + 4, xx + 4, xy - 4, hexc('#c8302b', 200))
+    line(img, xx - 3, xy - 4, xx + 5, xy + 4, hexc('#c8302b', 120))
+    # compass rose
+    cx, cy = 128, 176
+    ring(img, cx, cy, 11, faint)
+    poly(img, [(cx, cy - 15), (cx + 3, cy), (cx, cy + 15), (cx - 3, cy)], ink)
+    poly(img, [(cx - 15, cy), (cx, cy - 3), (cx + 15, cy), (cx, cy + 3)], faint)
+    text(img, 'N', cx - 2, cy - 25, ink)
+    text(img, 'HOP ISLE', 14, 16, hexc('#6b4a2a', 120))
+    return img
+
+
+def arena_music():
+    """Sheet music: staves, notes hopping up and down them, bar lines and
+    a title in pencil."""
+    rnd = random.Random(37)
+    img = fill('#fbf8f0')
+    noise(img, rnd, 900, [hexc('#f3eee2'), hexc('#fffdf9')])
+    staff = hexc('#7a8090', 120)
+    note = hexc('#3a3f4c', 170)
+    text(img, 'HOP SONATA', 50, 10, hexc('#3a3f4c', 130))
+    text(img, 'ALLEGRO', 8, 22, hexc('#7a8090', 110))
+    for top in range(36, AH - 20, 34):
+        for i in range(5):
+            line(img, 6, top + i * 4, AW - 7, top + i * 4, staff)
+        line(img, 6, top, 6, top + 16, staff)
+        line(img, AW - 7, top, AW - 7, top + 16, staff)
+        for bx in (58, 108):
+            line(img, bx, top, bx, top + 16, staff)
+        # a little clef
+        ring(img, 13, top + 10, 3, note)
+        line(img, 14, top - 3, 14, top + 18, note)
+        # the notes: filled heads with stems, hopping around the staff
+        x = 26
+        while x < AW - 14:
+            if 54 <= x <= 62 or 104 <= x <= 112:
+                x += 4
+                continue
+            step = rnd.randrange(0, 9)
+            ny = top + 16 - step * 2
+            disc(img, x, ny, 2.2, 1.6, note)
+            if step < 4:
+                line(img, x + 2, ny, x + 2, ny - 10, note)
+            else:
+                line(img, x - 2, ny, x - 2, ny + 10, note)
+            x += rnd.choice((8, 10, 12))
+    # a pencilled crescendo and a coffee ring
+    line(img, 70, AH - 14, 110, AH - 18, hexc('#7a8090', 120))
+    line(img, 70, AH - 14, 110, AH - 10, hexc('#7a8090', 120))
+    ring(img, 128, 160, 15, hexc('#a7743f', 60))
+    ring(img, 128, 160, 14, hexc('#a7743f', 35))
+    return img
+
+
 ARENAS = {
     'mat': arena_mat, 'notebook': arena_notebook, 'cork': arena_cork, 'graph': arena_graph,
     'kraft': arena_kraft, 'desk': arena_desk, 'chalk': arena_chalk, 'blueprint': arena_blueprint,
-    'sketch': arena_sketch,
+    'sketch': arena_sketch, 'picnic': arena_picnic, 'treasure': arena_treasure, 'music': arena_music,
 }

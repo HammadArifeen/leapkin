@@ -26,25 +26,30 @@ mode, **Leapkin Drift**: a top-down drift shooter in the same sticker style
 
 Tap **SWITCH MODE** on the start screen to swap the title to Leapkin Drift.
 It has its own how-to, tries and boards, and the game remembers your pick.
-It races on its own dark tracks (night mat, slate, mouse pad, grip tape), so
-the bugs (red), your boost (yellow) and hits (white) read at a glance.
+It races on its own dark tracks (night mat, slate, mouse pad, grip tape,
+record, denim case, star chart), so the bugs, your boost (yellow) and hits
+(white) read at a glance.
 
 - Your kart never stops. **Hold left or right** (either half of the screen,
   the pads under the board, or the arrow / A D keys) to drift it round.
 - **Boost:** hold one way until the kart flashes gold, then let go or flick
   the other way.
 - The kart **shoots the nearest bug by itself**. Bugs come in waves, more of
-  them and faster as the clock runs down. Touching one costs a heart; you
-  have 5 (the green hearts in the window under the board; the last one
-  throbs).
+  them and faster as the clock runs down, and every bug takes one more hit
+  each 70 seconds. Touching one costs a heart; you have 5 (the green hearts
+  in the window under the board; the last one throbs). Hearts are rare.
+- Four kinds of bug, one colour each: red **mites**, orange **skitters**
+  (fast), violet **beetles** (armoured: they take a beating) and magenta
+  **spitters**, which hang back and lob slow goo. Goo costs a heart too, so
+  keep moving. The first of each new kind gets a heads-up banner.
 - **Gifts** pause the game and offer two upgrade cards (left or right to
   pick): rapid fire, twin and quad shots, pop shots, piercing gumballs,
   zappers, zap storms, booms, bumpers, quick charge, tight turns and more,
   21 in all. **Hearts** heal one.
 - Last **3:00**. The drift board ranks **bugs squashed**; ties go to the run
-  that lasted longer. The late waves outrun any build, so the count comes
-  down to how you drive and what you pick.
-- Daily: the day's desk, and the same seeded waves, gifts and card draws for
+  that lasted longer. Lasting the full 3:00 takes real skill and a good
+  build.
+- Daily: the same seeded waves, bug kinds, gifts and card draws for
   everyone. **3 ranked drift tries** a day (separate from hop's), Today and
   All-time drift boards. A ranked drift run keeps your streak going.
 
@@ -52,8 +57,8 @@ the bugs (red), your boost (yellow) and hits (white) read at a glance.
 
 - A new **Leapkin #N** post goes up every day at 00:00 UTC. A pinned
   **hub post** always serves today's game.
-- Every day is its own day: a **twist** and a **Desk of the Day**, the same
-  for everyone (see below). Hazard unlock points never change.
+- Every day is its own day: a **twist**, the same for everyone (see
+  below), and every run lands on a fresh desk. Hazard unlock points never change.
 - Hazard and gem placement come from the day's seed, so everyone faces the
   same run. **3 ranked tries** a day, best one counts; after that, practice
   as much as you like.
@@ -67,10 +72,11 @@ the bugs (red), your boost (yellow) and hits (white) read at a glance.
 
 ## What's different each day
 
-Each day pairs one of 10 twists with one of 9 desks. Neither repeats two days
-running, and the two cycles drift apart, so the pairings keep changing. The
-start screen and the feed card show both, and the run opens with a slap-down
-card ("WINDY DAY, ON THE CHALKBOARD").
+Each day has one of 10 twists, never the same two days running. The start
+screen and the feed card show it, and every run picks a random desk (never
+the one you just played) and opens with a slap-down card ("WINDY DAY, ON THE
+CHALKBOARD"). The desk is only the floor, so the day's run is still the same
+for everyone.
 
 Each twist also has its own **side quest**, and that's what today's board
 ranks. It's a different thing to chase each day, not just "more gems": catch
@@ -96,14 +102,15 @@ surviving and grabbing gems.
 | Boing Walls | the floor edges bounce you back | BOING! and an edge flash | **Ricochets**: bounce off one wall, then a different one |
 
 Desks: cutting mat, notebook, cork board, graph paper, kraft box, wood desk,
-chalkboard, blueprint and sketchbook, each with its own doodles and props.
+chalkboard, blueprint, sketchbook, picnic cloth, treasure map and sheet
+music, each with its own doodles and props.
 
 ## Characters and maps
 
 Six characters, all cosmetic (same size, speed and hop): Leapkin, Puff, Volt
 and Mochi are open from the start; **Duke** unlocks at a 25-gem best run and
-**Ember** at a 3-day streak. Daily and practice runs use the Desk of the
-Day; free play outside Reddit picks a random desk.
+**Ember** at a 3-day streak. Every run, in both modes, picks a random map
+(never the last one): 12 desks for hop and 7 dark tracks for drift.
 
 ## Playing together
 

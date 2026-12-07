@@ -4,7 +4,7 @@
 // day's stat) and a button to today's post.
 
 import type { CharacterId, DayInfo, InitResponse, LeaderboardEntry } from '../shared/api';
-import { MAP_NAMES, dayInfo, dayNumberFor, goalText, goalValue } from '../shared/days';
+import { dayInfo, dayNumberFor, goalText, goalValue } from '../shared/days';
 import { api } from './api';
 import { confettiColors } from './chars';
 import { expand, goTo } from './devvit';
@@ -52,8 +52,7 @@ function openGame(e: MouseEvent): void {
 function paintHeader(info: DayInfo, past: boolean): void {
   $('day-num').textContent = past ? `DAY #${info.day}` : `DAILY #${info.day}`;
   $('day-date').textContent = fmtDate(info.dateUtc);
-  const desk = MAP_NAMES[info.map].toUpperCase();
-  $('twist-k').textContent = `${past ? 'THAT DAY' : 'TODAY'} ON THE ${desk}`;
+  $('twist-k').textContent = past ? "THAT DAY'S TWIST" : "TODAY'S TWIST";
   $('twist-name').textContent = info.twist.name.toUpperCase();
   $('twist-icon').setAttribute('src', `/art/twists/${info.twist.id}.png`);
   // The card wears the day's desk pattern, so each day looks different in the feed.
