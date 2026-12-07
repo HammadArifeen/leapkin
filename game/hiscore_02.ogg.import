@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/hiscore_02.ogg-9bffe45f28556739cd8a277e27e2c61b.oggstr"
+
+[deps]
+
+source_file="res://game/hiscore_02.ogg"
+dest_files=[ "res://.import/hiscore_02.ogg-9bffe45f28556739cd8a277e27e2c61b.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

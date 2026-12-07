@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/shooter_lock_01.ogg-9a1892b7dfc7c82c72b20449e626c7ad.oggstr"
+
+[deps]
+
+source_file="res://game/shooter_lock_01.ogg"
+dest_files=[ "res://.import/shooter_lock_01.ogg-9a1892b7dfc7c82c72b20449e626c7ad.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

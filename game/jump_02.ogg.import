@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/jump_02.ogg-a06c7a4a5e9a4c1b21ea0e40a453764b.oggstr"
+
+[deps]
+
+source_file="res://game/jump_02.ogg"
+dest_files=[ "res://.import/jump_02.ogg-a06c7a4a5e9a4c1b21ea0e40a453764b.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

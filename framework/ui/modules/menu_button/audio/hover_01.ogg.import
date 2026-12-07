@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/hover_01.ogg-ac3f4b212bd5adc53fc9ffdd8b8bcf76.oggstr"
+
+[deps]
+
+source_file="res://framework/ui/modules/menu_button/audio/hover_01.ogg"
+dest_files=[ "res://.import/hover_01.ogg-ac3f4b212bd5adc53fc9ffdd8b8bcf76.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

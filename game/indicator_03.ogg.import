@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/indicator_03.ogg-f1901246248f20ab2350ee0a571623d0.oggstr"
+
+[deps]
+
+source_file="res://game/indicator_03.ogg"
+dest_files=[ "res://.import/indicator_03.ogg-f1901246248f20ab2350ee0a571623d0.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/unpause_01.ogg-17c21d5fe5a3e31dc43b7efcb0dc8c8e.oggstr"
+
+[deps]
+
+source_file="res://framework/ui/menus/pause_menu/unpause_01.ogg"
+dest_files=[ "res://.import/unpause_01.ogg-17c21d5fe5a3e31dc43b7efcb0dc8c8e.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

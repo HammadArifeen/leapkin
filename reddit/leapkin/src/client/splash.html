@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0, viewport-fit=cover"
+    />
+    <title>Leapkin</title>
+    <link rel="preload" href="/fonts/leapkin.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+  </head>
+  <body>
+    <main class="card" id="card">
+      <img class="logo" src="/art/ui/logo.png" alt="Leapkin" width="309" height="78" />
+
+      <div class="tags">
+        <div class="stk navy tag day"><span id="day-num">DAILY</span><span class="date" id="day-date"></span></div>
+        <div class="stk pink tag twist"><span class="k" id="twist-k">TODAY</span><span class="tw"><img class="twist-icon" id="twist-icon" alt="" width="17" height="17" /><span id="twist-name">DAILY HOP</span></span></div>
+      </div>
+
+      <!-- Today: two characters hanging around the Play button. -->
+      <section class="today" id="today">
+        <div class="play-row">
+          <div class="buddy left" id="buddy-left"></div>
+          <button class="stk yellow x2 play" id="play-btn"><span class="outlined">PLAY</span></button>
+          <div class="buddy right" id="buddy-right"></div>
+        </div>
+        <p class="live" id="live-line"><span class="dot"></span><span id="live-text">HOP OVER DANGER • GRAB THE GEMS</span></p>
+        <p class="leader" id="leader-line" hidden></p>
+      </section>
+
+      <!-- Past days: frozen podium and a way to today's game. -->
+      <section class="final" id="final" hidden>
+        <h2 class="final-title wave" id="final-title"></h2>
+        <div class="podium" id="podium"></div>
+        <button class="stk yellow x2 play" id="today-btn"><span class="outlined">PLAY TODAY</span></button>
+      </section>
+    </main>
+    <script type="module" src="splash.ts"></script>
+  </body>
+</html>

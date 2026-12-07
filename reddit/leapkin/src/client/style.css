@@ -1,0 +1,1651 @@
+@import './base.css';
+
+/* ------------------------------------------------------------------ frame */
+
+body {
+  touch-action: none;
+  overscroll-behavior: none;
+  /* The selected mode's accent for small text: hop pink, drift teal. */
+  --accent: #d93f7a;
+}
+
+body.drift {
+  --accent: var(--teal);
+}
+
+#canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  outline: none;
+  z-index: 0;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+/* ------------------------------------------------------------ start screen */
+
+.start {
+  background-color: var(--paper);
+  background-image: url('/art/ui/paper.png');
+  background-size: 192px 192px;
+  overflow: hidden;
+  transition: none;
+}
+
+.start.leaving {
+  animation: peel-away 520ms cubic-bezier(0.55, 0, 0.8, 0.4) forwards;
+  pointer-events: none;
+}
+
+.start.arriving {
+  animation: drop-in 420ms cubic-bezier(0.2, 1.3, 0.5, 1);
+}
+
+@keyframes peel-away {
+  0% { transform: none; }
+  22% { transform: translateY(14px); }
+  100% { transform: translateY(-104%); }
+}
+
+@keyframes drop-in {
+  0% { transform: translateY(-100%); }
+  100% { transform: none; }
+}
+
+.col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
+}
+
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.day-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 62px;
+  padding: 5px 7px 3px 7px;
+  white-space: nowrap;
+}
+
+.day-tag .date {
+  font-size: 10px;
+  color: var(--mint);
+}
+
+.streak-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 5px;
+}
+
+.streak-tag .star-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.streak-tag.zero .star-icon {
+  filter: grayscale(1) opacity(0.5);
+}
+
+.logo {
+  display: block;
+  width: 206px;
+  height: 52px;
+  margin-top: 2px;
+  transform-origin: 50% 100%;
+  animation: logo-bob 2.4s steps(1, end) infinite;
+}
+
+/* --- the title: logo, the mode's word sticker and SWITCH MODE ----------- */
+
+.brand {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+}
+
+.mode-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -9px;
+}
+
+.mode-word {
+  --f: var(--stk-yellow);
+  display: inline-block;
+  padding: 2px 4px 0 5px;
+  font-size: 20px;
+  color: var(--white);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  transform-origin: 50% 70%;
+}
+
+.mode-word .outlined {
+  display: block;
+}
+
+.mode-word.drift {
+  --f: var(--stk-teal);
+  color: var(--mint);
+  transform: rotate(4deg);
+}
+
+/* The old word while it peels off the logo. */
+.mode-word.peeling {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: 0 100%;
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 3px 7px 1px 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Drift wears a cool accent: teal card, mint START. */
+body.drift .twist-name {
+  --f: var(--stk-teal);
+  --fp: var(--stk-teal-p);
+}
+
+body.drift .twist-name .label {
+  color: var(--mint);
+}
+
+body.drift .big-btn {
+  --f: var(--stk-mint);
+  --fp: var(--stk-mint-p);
+}
+
+.twist-car {
+  display: flex;
+  margin: -4px -2px -3px -3px;
+}
+
+@keyframes logo-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.twist {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 100%;
+}
+
+.twist-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px 3px 9px;
+  white-space: nowrap;
+}
+
+.twist-name .label {
+  font-size: 10px;
+  color: var(--yel-hi);
+}
+
+.twist-desc {
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+  max-width: 300px;
+}
+
+/* Today's card: the desk as a little sticker, then the twist and what it does. */
+.twist-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.twist-desk {
+  flex: none;
+  width: 43px;
+  height: 55px;
+  image-rendering: pixelated;
+  animation: desk-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes desk-in {
+  0% { transform: scale(1.6) rotate(-14deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.twist-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.twist-body .twist-desc {
+  text-align: left;
+  max-width: 240px;
+}
+
+.twist-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: -5px -3px -4px -4px;
+  image-rendering: pixelated;
+}
+
+.twist-desk:not([src]),
+.twist-icon:not([src]) {
+  visibility: hidden;
+}
+
+.twist-map {
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--navy);
+}
+
+.live-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--ink);
+}
+
+.live-line .dot {
+  width: 8px;
+  height: 8px;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--white);
+  animation: blink 1.2s steps(1, end) infinite;
+}
+
+.live-line .sep {
+  color: var(--ink-soft);
+}
+
+/* An old daily post: nobody is "hopping now", just show who played. */
+.live-line.past .dot,
+.live-line.past .sep,
+.live-line.past #live-now {
+  display: none;
+}
+
+@keyframes blink {
+  50% { opacity: 0.25; }
+}
+
+/* --- the stage ---------------------------------------------------------- */
+
+.stage {
+  --s: 6;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  touch-action: pan-y;
+}
+
+.rays {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--s) * 12px + 36px);
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+}
+
+.hero-wrap {
+  position: relative;
+  width: calc(var(--s) * 24px);
+  height: calc(var(--s) * 24px);
+  margin-bottom: calc(var(--s) * -4px);
+  z-index: 3;
+  cursor: pointer;
+}
+
+.hero {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: 50% 100%;
+}
+
+.hero .sprite {
+  display: block;
+}
+
+.pedestal {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+.name-row {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -6px;
+  min-height: 70px;
+}
+
+.name-label {
+  --px: 3px;
+  padding: 6px 12px 3px 12px;
+  font-size: 30px;
+  white-space: nowrap;
+}
+
+.lock-tag {
+  margin-top: -2px;
+  padding: 5px 8px 3px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+  animation: tag-swing 2.6s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+
+@keyframes tag-swing {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.arrow {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(var(--s) * 12px + 30px);
+  width: 48px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+
+.arrow.left {
+  left: 0;
+}
+
+.arrow.right {
+  right: 0;
+}
+
+.arrow .tri {
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+}
+
+.arrow.left .tri {
+  border-right: 14px solid var(--ink);
+  margin-right: 3px;
+}
+
+.arrow.right .tri {
+  border-left: 14px solid var(--ink);
+  margin-left: 3px;
+}
+
+.dust {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- roster -------------------------------------------------------------- */
+
+.roster {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.roster button {
+  position: relative;
+  width: 51px;
+  height: 58px;
+  padding: 0;
+  overflow: hidden;
+  transition: transform 120ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.roster button .char-icon {
+  margin: -4px 0 0 -6px;
+}
+
+.roster button.on {
+  transform: translateY(-5px);
+}
+
+.roster button.locked .char-icon {
+  opacity: 0.85;
+}
+
+/* --- today's top 3 -------------------------------------------------------- */
+
+.panel {
+  width: 100%;
+  padding: 7px 9px 6px 9px;
+}
+
+.top3 {
+  margin-top: 10px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+
+.link {
+  padding: 4px 2px;
+  font-size: 10px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.board-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 2px 7px;
+  font-size: 10px;
+}
+
+.head-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* A tiny sticker for the sticker-book button. */
+.book-icon {
+  display: inline-block;
+  width: 12px;
+  height: 14px;
+  background: var(--yel);
+  border: 2px solid var(--white);
+  outline: 1px solid var(--ink);
+  transform: rotate(-8deg);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.top3-k {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* How to score today's stat: one line under the panel head. */
+.top3-how {
+  margin: -2px 0 5px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.top3-how:empty {
+  display: none;
+}
+
+.sub-gems {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.gems.stat {
+  color: var(--accent);
+}
+
+/* Code-drawn pixel icons (drift's bug and car, the swap arrows). */
+.px-ico {
+  flex: none;
+  display: inline-block;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.gems .twist-ico {
+  margin: -4px 0;
+}
+
+.top3-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top3-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+
+.medal {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  font-size: 10px;
+  flex: none;
+}
+
+.top3-list .name,
+.row .name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.gems {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.empty-note {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 7px 0 6px;
+}
+
+/* --- tries + go ------------------------------------------------------------ */
+
+.go {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tries {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.tries .unlimited {
+  color: var(--accent);
+}
+
+/* Drift's best today, after the tries. */
+.tries .best {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.tries .best .v {
+  color: var(--accent);
+}
+
+.tries .pips {
+  display: flex;
+  gap: 4px;
+}
+
+.tries .pip {
+  width: 20px;
+  height: 20px;
+}
+
+.tries .pip.used {
+  filter: grayscale(1) brightness(0.9) opacity(0.35);
+}
+
+.go-slot {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+}
+
+.loadbar {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.loadbar .track {
+  position: absolute;
+  inset: 4px 4px 4px 4px;
+  overflow: hidden;
+}
+
+.loadbar .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background-color: var(--yel);
+  background-image: repeating-linear-gradient(-45deg, var(--yel) 0 8px, var(--yel-hi) 8px 16px);
+  background-size: 23px 100%;
+  animation: stripes 0.6s linear infinite;
+  box-shadow: inset 0 -4px 0 var(--yel-sh), 2px 0 0 var(--ink);
+}
+
+@keyframes stripes {
+  to { background-position: 23px 0; }
+}
+
+.loadbar .label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: var(--ink);
+  text-shadow: 2px 0 0 var(--cream), -2px 0 0 var(--cream), 0 2px 0 var(--cream), 0 -2px 0 var(--cream);
+}
+
+.big-btn {
+  width: 100%;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  color: var(--white);
+}
+
+.big-btn .outlined {
+  --o: 4px;
+}
+
+.big-btn .sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--ink);
+  text-shadow: none;
+}
+
+.big-btn.appear:not(.down) {
+  animation: btn-appear 520ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+@keyframes btn-appear {
+  0% { transform: scale(0.6, 0.4); }
+  60% { transform: scale(1.06, 0.95); }
+  100% { transform: none; }
+}
+
+.big-btn.idle-pulse:not(.down) {
+  animation: btn-breathe 1.6s steps(1, end) infinite;
+}
+
+@keyframes btn-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-2px); }
+}
+
+.big-btn.busy {
+  pointer-events: none;
+  filter: saturate(0.6);
+}
+
+.sub-links {
+  display: flex;
+  gap: 18px;
+  min-height: 18px;
+}
+
+/* --- desktop decorations ------------------------------------------------- */
+
+.deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.deco > div {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: deco-bob 3s steps(1, end) infinite;
+}
+
+@keyframes deco-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (min-width: 760px) {
+  .deco {
+    display: block;
+  }
+}
+
+/* --------------------------------------------------------------- result */
+
+.result {
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(18px + var(--safe-t)) calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 29, 14, 0.55);
+  animation: fade-in 260ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  animation: card-in 480ms cubic-bezier(0.25, 1.35, 0.5, 1);
+}
+
+@keyframes card-in {
+  0% { transform: translateY(70vh) rotate(4deg); }
+  100% { transform: none; }
+}
+
+.card .tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 120px;
+  height: 22px;
+  transform: translateX(-50%);
+  background: url('/art/hazards/tape.png') 0 0 / 24px 18px repeat-x;
+  background-color: var(--white);
+  box-shadow: 0 0 0 2px var(--white), 3px 3px 0 2px var(--shadow);
+  opacity: 0.95;
+  z-index: 2;
+}
+
+.card-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 22px 12px 8px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-dot) transparent;
+}
+
+.res-head {
+  display: flex;
+  justify-content: center;
+}
+
+.res-head .tag {
+  padding: 4px 8px 2px 8px;
+  font-size: 10px;
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.score-row .gem-icon {
+  width: 50px;
+  height: 50px;
+  background-size: 200px 50px;
+}
+
+.score-row .gem-icon.spin {
+  animation-name: gem-spin-big;
+}
+
+.res-bug {
+  display: flex;
+  animation: bug-wiggle 0.5s steps(1, end) infinite;
+}
+
+@keyframes bug-wiggle {
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes gem-spin-big {
+  to { background-position: -200px 0; }
+}
+
+.score {
+  --o: 8px;
+  --oc: var(--white);
+  font-size: 80px;
+  color: var(--ink);
+  min-width: 1ch;
+  transform-origin: 50% 80%;
+}
+
+.score.bounce {
+  animation: score-bounce 520ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes score-bounce {
+  0% { transform: scale(1.5, 0.6); }
+  40% { transform: scale(0.85, 1.2); }
+  70% { transform: scale(1.06, 0.96); }
+  100% { transform: none; }
+}
+
+.score-label {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+/* The day's stat, slapped under the gem count: what today's board ranks. */
+.goal-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.goal-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 10px 3px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+  --rest: rotate(-2deg);
+  transform: var(--rest);
+}
+
+.goal-pill .label {
+  color: var(--yel-hi);
+}
+
+.goal-pill .v {
+  font-size: 20px;
+}
+
+.goal-pill .twist-ico {
+  width: 34px;
+  height: 34px;
+  margin: -12px -4px -10px -8px;
+}
+
+/* Drift: how long the car lasted, on a teal sticker. */
+.goal-pill.drift {
+  --f: var(--stk-teal);
+  --fp: var(--stk-teal-p);
+}
+
+.goal-pill.drift .label {
+  color: var(--mint);
+}
+
+.goal-pill .px-ico {
+  margin: -4px 0 -3px -2px;
+}
+
+.slap {
+  animation: slap 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes slap {
+  0% { opacity: 0; transform: scale(2.4) rotate(-16deg); }
+  1% { opacity: 1; }
+  100% { opacity: 1; transform: var(--rest, none); }
+}
+
+.chip .v .twist-ico {
+  margin: -2px 0;
+}
+
+/* "NEW STICKER!" on the result card (opens the book). */
+.sticker-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px 4px 10px;
+  text-align: left;
+  text-transform: none;
+}
+
+.sticker-panel .txt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sticker-panel .k {
+  font-size: 10px;
+  color: #d93f7a;
+}
+
+.sticker-panel .v {
+  font-size: 20px;
+}
+
+.sticker-panel .d {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 4px;
+  margin-top: 12px;
+}
+
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 66px;
+  padding: 6px 6px 3px 6px;
+  animation: chip-in 360ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms + 500ms);
+}
+
+@keyframes chip-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  1% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+.chip .k {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.chip .v {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.chip .v .star-icon {
+  width: 20px;
+  height: 20px;
+  background-size: 20px 20px;
+}
+
+.move {
+  font-size: 10px;
+}
+
+.move.up {
+  color: #1f8a55;
+}
+
+.move.down {
+  color: var(--red);
+}
+
+.stk.navy .move.up,
+.stk.ink .move.up {
+  color: var(--mint);
+}
+
+.unlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 6px 10px 4px 6px;
+}
+
+.unlock .sprite {
+  flex: none;
+}
+
+/* the pal pokes out above its card: with no sticker panel above it (drift
+   runs, days with no new sticker) give it room so it clears the stats row */
+#res-sticker[hidden] + .unlock {
+  margin-top: 40px;
+}
+
+.unlock .txt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.unlock .k {
+  font-size: 10px;
+}
+
+.unlock .v {
+  --px: 2px;
+  font-size: 20px;
+}
+
+.teaser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 6px 10px 4px 8px;
+}
+
+.teaser .haz {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.teaser .haz > div {
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.teaser .txt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.teaser .k {
+  font-size: 10px;
+  color: var(--mint);
+}
+
+.teaser .v {
+  font-size: 20px;
+}
+
+.teaser .d {
+  font-size: 10px;
+  line-height: 13px;
+  color: #c9cfe6;
+}
+
+.follow {
+  margin: 14px 0 6px;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 8px 12px 12px 12px;
+  border-top: 2px dashed var(--paper-dot);
+}
+
+.actions .big-btn {
+  height: 66px;
+  font-size: 30px;
+}
+
+.actions .big-btn .outlined {
+  --o: 3px;
+}
+
+/* No SHARE (logged out or offline): the main button takes the whole row. */
+.share-btn[hidden] + .big-btn {
+  grid-column: 1 / -1;
+}
+
+.actions .row2 {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-btn {
+  height: 66px;
+  padding: 0 14px;
+  font-size: 20px;
+}
+
+.char-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  height: 40px;
+  font-size: 10px;
+}
+
+.char-btn .char-icon {
+  margin: -6px 0 -4px 0;
+}
+
+/* --------------------------------------------------------------- boards */
+
+.board {
+  margin-top: 14px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -4px;
+  padding-left: 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.tabs button {
+  padding: 5px 10px 3px 9px;
+  font-size: 10px;
+  transform: translateY(4px);
+  transition: transform 100ms;
+}
+
+.tabs button.on {
+  transform: none;
+}
+
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabs .twist-ico {
+  margin: -5px -1px -4px -3px;
+}
+
+.rows .key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 0 4px 4px;
+  font-size: 10px;
+  color: var(--ink-soft);
+  border-bottom: 1px dashed var(--paper-dot);
+}
+
+.rows .key .gem-icon {
+  width: 10px;
+  height: 10px;
+  background-size: 40px 10px;
+}
+
+.rows {
+  list-style: none;
+  padding: 6px 6px 4px 6px;
+  min-height: 120px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 4px;
+}
+
+.row + .row {
+  border-top: 1px dashed var(--paper-dot);
+}
+
+.row .rank {
+  width: 30px;
+  flex: none;
+  text-align: right;
+  font-size: 20px;
+}
+
+.row .rank.r1 { color: var(--yel-dk); }
+
+.row .who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.row .meta {
+  font-size: 10px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.row .avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 0;
+  image-rendering: auto;
+  margin-left: -6px;
+}
+
+.row.me {
+  background: var(--yel-hi);
+  box-shadow: inset 0 0 0 2px var(--yel);
+}
+
+.row.gap-row {
+  justify-content: center;
+  min-height: 18px;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.rows .state {
+  display: grid;
+  place-items: center;
+  min-height: 110px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.rows .state .gem-icon {
+  margin-bottom: 8px;
+}
+
+/* --------------------------------------------------------------- sheet */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+  margin: 0 8px calc(8px + var(--safe-b));
+  animation: sheet-up 380ms cubic-bezier(0.25, 1.3, 0.5, 1);
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
+.sheet.closing .sheet-card {
+  animation: sheet-down 220ms ease-in forwards;
+}
+
+.sheet.closing .backdrop {
+  animation: fade-out 220ms ease-in forwards;
+}
+
+@keyframes sheet-down {
+  to { transform: translateY(110%); }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 0 14px;
+}
+
+.sheet-head .title {
+  --px: 2px;
+  font-size: 20px;
+}
+
+.sheet-titles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Which mode's boards the sheet shows. */
+.sheet-mode {
+  --f: var(--stk-yellow);
+  padding: 3px 6px 1px 6px;
+  font-size: 10px;
+  transform: rotate(-4deg);
+}
+
+.sheet-mode.drift {
+  --f: var(--stk-teal);
+  color: var(--mint);
+  transform: rotate(4deg);
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 10px 12px;
+}
+
+.sheet-body .board {
+  margin-top: 8px;
+}
+
+/* ------------------------------------------------------- small screens */
+
+@media (max-height: 760px) {
+  .twist {
+    margin-top: 6px;
+  }
+  .top3 {
+    margin-top: 6px;
+  }
+  .go {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .go-slot,
+  .go-slot .big-btn {
+    height: 64px;
+  }
+  .loadbar {
+    height: 48px;
+  }
+  .name-row {
+    min-height: 56px;
+  }
+  .top3-list li {
+    height: 24px;
+  }
+  .panel-head {
+    margin-bottom: 3px;
+  }
+}
+
+@media (max-height: 680px) {
+  .roster {
+    display: none;
+  }
+  .twist-desc {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .top3 {
+    display: none;
+  }
+  .twist-desk {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------- sticker book */
+
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sticker .peel {
+  position: relative;
+  display: block;
+  line-height: 0;
+  transform: rotate(var(--r, 0deg));
+}
+
+.sticker .desk {
+  display: block;
+  width: 86px;
+  height: 110px;
+}
+
+.sticker.small .desk {
+  width: 43px;
+  height: 55px;
+}
+
+.sticker .ico {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+    drop-shadow(2px 2px 0 rgba(42, 29, 14, 0.35));
+}
+
+.sticker.small .ico {
+  width: 17px;
+  height: 17px;
+  margin: -9px 0 0 -9px;
+  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
+}
+
+.sticker .num {
+  position: absolute;
+  left: -6px;
+  bottom: -8px;
+  padding: 3px 5px 1px 4px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.sticker.missed .peel,
+.sticker.soon .peel {
+  padding: 5px 7px 9px 4px;
+  border: 2px dashed var(--ink-soft);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.sticker.missed .desk,
+.sticker.missed .ico {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+
+.sticker.soon .peel {
+  display: grid;
+  place-items: center;
+  width: 101px;
+  height: 128px;
+  opacity: 0.45;
+}
+
+.sticker .q {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.sticker.today:not(.got) .peel {
+  border-color: #d93f7a;
+  opacity: 1;
+}
+
+.sticker .lbl {
+  margin-top: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.sticker .bests {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 17px;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.sticker .bests .gem-icon {
+  width: 10px;
+  height: 10px;
+  background-size: 40px 10px;
+}
+
+.sticker.today .bests[data-empty='1'] {
+  color: #d93f7a;
+}
+
+.book-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.book-count {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 10px 3px 9px;
+  font-size: 10px;
+}
+
+.book-count .big {
+  font-size: 20px;
+}
+
+.book-note {
+  max-width: 320px;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 6px;
+  justify-items: center;
+  margin: 16px 0 6px;
+}
+
+.book-grid .sticker {
+  animation: chip-in 360ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms + 120ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-bug {
+    animation: none;
+  }
+}

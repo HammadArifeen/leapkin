@@ -1,0 +1,92 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://framework/resources/shapes/8/semi_square_8.png" type="Texture" id=1]
+[ext_resource path="res://game/orb.gd" type="Script" id=2]
+[ext_resource path="res://framework/node_modules/particles/confetti_particles/confetti.png" type="Texture" id=5]
+[ext_resource path="res://leapkin/art/hazards/gem.png" type="Texture" id=6]
+[ext_resource path="res://leapkin/art/fx/shadow.png" type="Texture" id=7]
+[ext_resource path="res://leapkin/art/fx/confetti.png" type="Texture" id=8]
+
+[sub_resource type="CanvasItemMaterial" id=3]
+particles_animation = true
+particles_anim_h_frames = 2
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="Curve" id=2]
+max_value = 2.0
+_data = [ Vector2( 0, 0 ), 0.0, 0.0, 0, 0, Vector2( 0.160714, 1.42955 ), 0.0, 0.0, 0, 0, Vector2( 0.607143, 1.26591 ), 0.0, 0.0, 0, 0, Vector2( 0.776786, 1.48409 ), 0.0, 0.0, 0, 0, Vector2( 1, 0 ), 0.0, 0.0, 0, 0 ]
+
+[sub_resource type="CircleShape2D" id=1]
+radius = 5.0
+
+[node name="Orb" type="Node2D"]
+script = ExtResource( 2 )
+
+[node name="Particles" type="CPUParticles2D" parent="."]
+modulate = Color( 1, 0.372549, 0.635294, 1 )
+material = SubResource( 3 )
+amount = 3
+lifetime = 0.75
+lifetime_randomness = 0.3
+local_coords = false
+texture = ExtResource( 8 )
+direction = Vector2( 0, -1 )
+spread = 135.0
+gravity = Vector2( 0, -5 )
+initial_velocity = 20.0
+initial_velocity_random = 0.75
+angular_velocity = 600.0
+angular_velocity_random = 1.0
+orbit_velocity = 0.15
+orbit_velocity_random = 1.0
+damping = 15.0
+scale_amount_curve = SubResource( 2 )
+
+[node name="ExtraParticles" type="CPUParticles2D" parent="."]
+modulate = Color( 1, 0.788235, 0.235294, 1 )
+material = SubResource( 3 )
+emitting = false
+amount = 2
+lifetime = 0.75
+lifetime_randomness = 0.3
+local_coords = false
+texture = ExtResource( 8 )
+direction = Vector2( 0, -1 )
+spread = 135.0
+gravity = Vector2( 0, -5 )
+initial_velocity = 20.0
+initial_velocity_random = 0.75
+angular_velocity = 600.0
+angular_velocity_random = 1.0
+orbit_velocity = 0.15
+orbit_velocity_random = 1.0
+damping = 15.0
+scale_amount_curve = SubResource( 2 )
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite" parent="Visuals"]
+hframes = 4
+modulate = Color( 1, 1, 1, 1 )
+texture = ExtResource( 6 )
+
+[node name="Blink" type="Sprite" parent="Visuals"]
+hframes = 4
+modulate = Color( 1, 1, 1, 0 )
+texture = ExtResource( 6 )
+
+[node name="Shadow" type="Sprite" parent="."]
+modulate = Color( 0.176471, 0.0862745, 0.0196078, 0.3 )
+position = Vector2( 0, 6 )
+z_index = -8
+texture = ExtResource( 7 )
+
+[node name="PickupArea" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea"]
+shape = SubResource( 1 )
+
+[node name="Tween" type="Tween" parent="."]

@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/pickup_01.ogg-10a930c41bcb946a0869eb3cebd33169.oggstr"
+
+[deps]
+
+source_file="res://game/pickup_01.ogg"
+dest_files=[ "res://.import/pickup_01.ogg-10a930c41bcb946a0869eb3cebd33169.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

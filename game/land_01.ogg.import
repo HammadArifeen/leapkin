@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/land_01.ogg-98ee5bd17150a3edde15fa3be3b20ddd.oggstr"
+
+[deps]
+
+source_file="res://game/land_01.ogg"
+dest_files=[ "res://.import/land_01.ogg-98ee5bd17150a3edde15fa3be3b20ddd.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

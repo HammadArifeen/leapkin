@@ -1,0 +1,665 @@
+"""The nine Leapkin desks (160x208 floors), with printed and doodled detail.
+
+Detail stays low-contrast so hazards, gems and players always read on top.
+Every desk is seeded, so rebuilding gives the same art.
+"""
+
+import math
+import random
+
+from PIL import Image
+
+from gen_art import C, FONT
+
+AW, AH = 160, 208
+
+THEMES = {
+    'mat': dict(name='CUTTING MAT', board='#f3e6cf', dot='#e4d1ae'),
+    'notebook': dict(name='NOTEBOOK', board='#dfe8f3', dot='#c8d6e8'),
+    'cork': dict(name='CORK BOARD', board='#f4e2d4', dot='#e6cbb6'),
+    'graph': dict(name='GRAPH PAPER', board='#e3f1e6', dot='#cbe2d0'),
+    'kraft': dict(name='KRAFT BOX', board='#ece2f2', dot='#d9cbe4'),
+    'desk': dict(name='WOOD DESK', board='#f6ead2', dot='#e8d6b2'),
+    'chalk': dict(name='CHALKBOARD', board='#e9e2d6', dot='#d8cdbc'),
+    'blueprint': dict(name='BLUEPRINT', board='#e1e8f2', dot='#cad6e6'),
+    'sketch': dict(name='SKETCHBOOK', board='#f3e7ee', dot='#e4d2de'),
+}
+MAP_ORDER = ['mat', 'notebook', 'cork', 'graph', 'kraft', 'desk', 'chalk', 'blueprint', 'sketch']
+
+
+# ------------------------------------------------------------------ helpers
+
+def hexc(h, a=255):
+    h = h.lstrip('#')
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def fill(col):
+    return Image.new('RGBA', (AW, AH), hexc(col) if isinstance(col, str) else col)
+
+
+def blend(img, x, y, col):
+    """Paint `col` (with its alpha) over the pixel at x, y."""
+    x, y = int(x), int(y)
+    if not (0 <= x < img.width and 0 <= y < img.height):
+        return
+    r, g, b, a = col
+    if a >= 255:
+        img.putpixel((x, y), col)
+        return
+    br, bg, bb, ba = img.getpixel((x, y))
+    k = a / 255.0
+    img.putpixel((x, y), (round(br + (r - br) * k), round(bg + (g - bg) * k), round(bb + (b - bb) * k), max(ba, a)))
+
+
+def box(img, x, y, w, h, col):
+    for yy in range(int(y), int(y + h)):
+        for xx in range(int(x), int(x + w)):
+            blend(img, xx, yy, col)
+
+
+def line(img, x0, y0, x1, y1, col, dash=None, skip=None):
+    """1 px line; dash=(on, off) for dashes; skip(rnd) drops pixels for a dry pen."""
+    x0, y0, x1, y1 = int(round(x0)), int(round(y0)), int(round(x1)), int(round(y1))
+    dx, dy = abs(x1 - x0), -abs(y1 - y0)
+    sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+    err = dx + dy
+    i = 0
+    while True:
+        if (dash is None or i % (dash[0] + dash[1]) < dash[0]) and (skip is None or not skip()):
+            blend(img, x0, y0, col)
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+        i += 1
+
+
+def poly(img, pts, col, closed=True, dash=None, skip=None):
+    n = len(pts)
+    for i in range(n if closed else n - 1):
+        a, b = pts[i], pts[(i + 1) % n]
+        line(img, a[0], a[1], b[0], b[1], col, dash, skip)
+
+
+def ring(img, cx, cy, r, col, a0=0.0, a1=math.tau, dash=None, step=None):
+    n = max(12, int(r * 7))
+    seen = set()
+    k = 0
+    for i in range(n + 1):
+        t = a0 + (a1 - a0) * i / n
+        p = (round(cx + math.cos(t) * r), round(cy + math.sin(t) * r))
+        if p in seen:
+            continue
+        seen.add(p)
+        if dash is None or k % (dash[0] + dash[1]) < dash[0]:
+            blend(img, p[0], p[1], col)
+        k += 1
+
+
+def disc(img, cx, cy, rx, ry, col, rnd=None, wobble=0.0):
+    for y in range(int(cy - ry) - 2, int(cy + ry) + 3):
+        for x in range(int(cx - rx) - 2, int(cx + rx) + 3):
+            nx = (x + 0.5 - cx) / rx
+            ny = (y + 0.5 - cy) / ry
+            d = nx * nx + ny * ny
+            if rnd is not None and wobble:
+                ang = math.atan2(ny, nx)
+                d *= 1.0 + wobble * math.sin(ang * 3 + rnd.random() * 0.4) * 0.5
+            if d <= 1.0:
+                blend(img, x, y, col)
+
+
+def wash(img, cx, cy, rx, ry, col, edge, rnd):
+    """Watercolour blob: soft fill with a darker drying edge."""
+    a = rnd.random() * math.tau
+    for y in range(int(cy - ry) - 3, int(cy + ry) + 4):
+        for x in range(int(cx - rx) - 3, int(cx + rx) + 4):
+            nx = (x + 0.5 - cx) / rx
+            ny = (y + 0.5 - cy) / ry
+            ang = math.atan2(ny, nx)
+            lim = 1.0 + 0.16 * math.sin(ang * 3 + a) + 0.08 * math.sin(ang * 7 + a * 2)
+            d = math.sqrt(nx * nx + ny * ny)
+            if d <= lim:
+                blend(img, x, y, edge if d > lim - 0.12 else col)
+
+
+def text(img, s, x, y, col, k=1, spacing=1, skip=None):
+    ox = 0
+    for ch in s.upper():
+        g = FONT.get(ch, FONT[' '])
+        for gy, row in enumerate(g):
+            for gx, cc in enumerate(row):
+                if cc == '#' and (skip is None or not skip()):
+                    for yy in range(k):
+                        for xx in range(k):
+                            blend(img, x + ox + gx * k + xx, y + gy * k + yy, col)
+        ox += (5 + spacing) * k
+
+
+DIG = {
+    '0': ["###", "# #", "# #", "# #", "###"], '1': [" # ", "## ", " # ", " # ", "###"],
+    '2': ["###", "  #", "###", "#  ", "###"], '3': ["###", "  #", " ##", "  #", "###"],
+    '4': ["# #", "# #", "###", "  #", "  #"], '5': ["###", "#  ", "###", "  #", "###"],
+    '6': ["###", "#  ", "###", "# #", "###"], '7': ["###", "  #", " # ", " # ", " # "],
+    '8': ["###", "# #", "###", "# #", "###"], '9': ["###", "# #", "###", "  #", "###"],
+    '+': ["   ", " # ", "###", " # ", "   "], '=': ["   ", "###", "   ", "###", "   "],
+    "'": [" # ", " # ", "   ", "   ", "   "], 'x': ["   ", "# #", " # ", "# #", "   "],
+}
+
+
+def digits(img, s, x, y, col):
+    for i, ch in enumerate(s):
+        g = DIG.get(ch)
+        if not g:
+            continue
+        for gy, row in enumerate(g):
+            for gx, cc in enumerate(row):
+                if cc == '#':
+                    blend(img, x + i * 4 + gx, y + gy, col)
+
+
+def noise(img, rnd, n, cols):
+    for _ in range(n):
+        blend(img, rnd.randrange(AW), rnd.randrange(AH), rnd.choice(cols))
+
+
+def shadowed_paper(img, x, y, w, h, col, shadow=(45, 22, 5, 60)):
+    box(img, x + 1, y + 1, w, h, shadow)
+    box(img, x, y, w, h, col)
+
+
+# ------------------------------------------------------------------ desks
+
+def arena_mat():
+    img = fill(C['mat'])
+    for y in range(AH):
+        for x in range(AW):
+            col = None
+            if (x - y) % 40 == 0:
+                col = C['mat_diag']
+            if x % 10 == 0 or y % 10 == 0:
+                col = C['mat_line']
+            if x % 50 == 0 or y % 50 == 0:
+                col = C['mat_major']
+            if col:
+                img.putpixel((x, y), col)
+    tick = C['mat_tick']
+    for x in range(0, AW, 5):
+        for t in range(4 if x % 10 == 0 else 2):
+            img.putpixel((x, t), tick); img.putpixel((x, AH - 1 - t), tick)
+    for y in range(0, AH, 5):
+        for t in range(4 if y % 10 == 0 else 2):
+            img.putpixel((t, y), tick); img.putpixel((AW - 1 - t, y), tick)
+    soft = hexc('#8fd1c4', 150)
+    for i in range(1, AW // 10):
+        digits(img, str(i), i * 10 - (2 if i < 10 else 4), 6, soft)
+    for i in range(1, AH // 10):
+        digits(img, str(i), 6, i * 10 - 2, soft)
+    # angle guides from the bottom-left corner
+    guide = hexc('#8fd1c4', 85)
+    for deg in (30, 45, 60):
+        a = math.radians(deg)
+        line(img, 0, AH - 1, math.cos(a) * 260, AH - 1 - math.sin(a) * 260, guide, dash=(3, 2))
+    for deg in (30, 45, 60):
+        a = math.radians(deg)
+        digits(img, str(deg), 18 + math.cos(a) * 30, AH - 8 - math.sin(a) * 30, soft)
+    # circle templates
+    for r in (8, 15, 22, 30):
+        ring(img, 118, 52, r, guide, dash=(2, 2))
+    line(img, 84, 52, 152, 52, guide)
+    line(img, 118, 18, 118, 86, guide)
+    # old knife cuts
+    rnd = random.Random(3)
+    for _ in range(9):
+        x, y = rnd.randrange(14, AW - 30), rnd.randrange(14, AH - 30)
+        ln = rnd.randrange(10, 26)
+        a = rnd.uniform(-0.5, 0.5) + (math.pi / 2 if rnd.random() < 0.4 else 0)
+        line(img, x, y, x + math.cos(a) * ln, y + math.sin(a) * ln, hexc('#c8efe6', 55))
+    text(img, 'A3  SELF HEALING', 20, AH - 14, hexc('#8fd1c4', 110))
+    return img
+
+
+def arena_notebook():
+    img = fill('#fbf7ec')
+    rnd = random.Random(21)
+    noise(img, rnd, 500, [hexc('#f1ebdd'), hexc('#fffdf6')])
+    for y in range(12, AH, 9):
+        for x in range(AW):
+            img.putpixel((x, y), hexc('#bcd3ef'))
+    for y in range(AH):
+        img.putpixel((22, y), hexc('#f2a0a0'))
+        img.putpixel((23, y), hexc('#f6c0c0'))
+    for hy in (40, 104, 168):
+        disc(img, 9, hy, 3.5, 3.5, hexc('#e4ddd0'))
+        ring(img, 9, hy, 3.6, hexc('#cfc6b6'))
+    # highlighter swipe over one line
+    box(img, 30, 62, 96, 7, hexc('#fff176', 110))
+    # handwriting squiggles on a few lines
+    pen = hexc('#5b7fc4', 70)
+    for ly, x0, x1 in ((19, 28, 118), (28, 28, 96), (73, 28, 140), (82, 28, 70), (181, 28, 100)):
+        x = x0
+        while x < x1:
+            w = rnd.randrange(6, 16)
+            for xx in range(x, min(x + w, x1)):
+                yy = ly + round(math.sin(xx * 1.3) * 1.5) - 2
+                blend(img, xx, yy, pen)
+            x += w + rnd.randrange(3, 6)
+    ink = hexc('#4f6fb8', 150)
+    # doodles: star, heart, spiral, smiley, arrow
+    star = [(130 + math.cos(-math.pi / 2 + i * math.pi * 4 / 5) * 10, 36 + math.sin(-math.pi / 2 + i * math.pi * 4 / 5) * 10) for i in range(5)]
+    poly(img, star, ink)
+    heart = []
+    for i in range(40):
+        t = i / 40 * math.tau
+        heart.append((126 + 0.6 * 16 * math.sin(t) ** 3, 128 - 0.6 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
+    poly(img, heart, hexc('#e0569a', 150))
+    pts = []
+    for i in range(120):
+        t = i / 120 * 3.2 * math.tau
+        r = 1 + t * 1.3
+        pts.append((46 + math.cos(t) * r, 150 + math.sin(t) * r))
+    poly(img, pts, ink, closed=False)
+    ring(img, 120, 92, 7, ink)
+    blend(img, 118, 90, ink); blend(img, 122, 90, ink)
+    ring(img, 120, 92, 4, ink, 0.4, math.pi - 0.4)
+    poly(img, [(40, 104), (70, 98), (64, 94)], ink, closed=False)
+    line(img, 70, 98, 64, 102, ink)
+    text(img, 'HOP!', 76, 95, ink)
+    # coffee ring
+    ring(img, 104, 178, 13, hexc('#9b6a3a', 70), 0.3, 5.6)
+    ring(img, 104, 178, 12, hexc('#9b6a3a', 40), 0.6, 5.2)
+    # dog-ear corner
+    for i in range(14):
+        for j in range(14 - i):
+            blend(img, AW - 1 - j, AH - 1 - i, hexc('#efe6d2'))
+    line(img, AW - 15, AH - 1, AW - 1, AH - 15, hexc('#cfc2a8'))
+    for i in range(1, 13):
+        blend(img, AW - 1 - (13 - i), AH - 1 - i + 1, hexc('#ffffff', 90))
+    return img
+
+
+def arena_cork():
+    rnd = random.Random(7)
+    img = fill('#c99a5b')
+    noise(img, rnd, 3400, [hexc('#b7864a'), hexc('#dcb27a'), hexc('#a87a40'), hexc('#d4a868')])
+    for _ in range(46):  # old pin holes
+        x, y = rnd.randrange(6, AW - 6), rnd.randrange(6, AH - 6)
+        blend(img, x, y, hexc('#6a4420', 200))
+        blend(img, x + 1, y, hexc('#e4c08c', 160))
+    # polaroid
+    shadowed_paper(img, 20, 26, 38, 44, hexc('#f6f1e6'))
+    box(img, 23, 29, 32, 30, hexc('#9fd4ea'))
+    box(img, 23, 49, 32, 10, hexc('#8ccf8a'))
+    disc(img, 46, 36, 4, 4, hexc('#ffe27a'))
+    disc(img, 32, 49, 9, 4, hexc('#6fbf6e'))
+    text(img, 'ME!', 27, 61, hexc('#5b6b8a', 160))
+    # sticky note
+    shadowed_paper(img, 104, 36, 32, 32, hexc('#fff07a', 235))
+    box(img, 104, 64, 32, 4, hexc('#f2d24a', 235))
+    for ly in (44, 50, 56):
+        line(img, 108, ly, 130, ly, hexc('#c9a93a', 150), skip=lambda: rnd.random() < 0.3)
+    # index card
+    shadowed_paper(img, 92, 140, 54, 36, hexc('#fbf5e8', 240))
+    line(img, 92, 146, 145, 146, hexc('#f2a0a0'))
+    for ly in (152, 158, 164, 170):
+        line(img, 92, ly, 145, ly, hexc('#c7d8ef'))
+    text(img, 'TO DO', 96, 148, hexc('#5b6b8a', 150))
+    # torn scrap
+    shadowed_paper(img, 24, 150, 40, 24, hexc('#ffd1e6', 225))
+    for x in range(24, 64):
+        if rnd.random() < 0.5:
+            blend(img, x, 173, hexc('#c99a5b'))
+    # pins (flat dots, not pushpin-shaped) and the red string
+    pins = [(39, 27), (120, 37), (119, 141), (44, 151)]
+    for (x, y) in pins:
+        box(img, x - 1, y - 1, 3, 3, hexc('#e8443c'))
+        blend(img, x - 1, y - 1, hexc('#ffb0a8'))
+    for a, b in ((0, 1), (1, 2), (0, 3)):
+        line(img, pins[a][0], pins[a][1] + 1, pins[b][0], pins[b][1] + 1, hexc('#c8302b', 170))
+    # frame
+    for i in range(3):
+        for x in range(AW):
+            img.putpixel((x, i), hexc('#8a5a2b') if i < 2 else hexc('#a8743c'))
+            img.putpixel((x, AH - 1 - i), hexc('#6f4520') if i < 2 else hexc('#8a5a2b'))
+        for y in range(AH):
+            img.putpixel((i, y), hexc('#8a5a2b') if i < 2 else hexc('#a8743c'))
+            img.putpixel((AW - 1 - i, y), hexc('#6f4520') if i < 2 else hexc('#8a5a2b'))
+    return img
+
+
+def arena_graph():
+    img = fill('#f8fbff')
+    for y in range(AH):
+        for x in range(AW):
+            if x % 5 == 0 or y % 5 == 0:
+                img.putpixel((x, y), hexc('#dbe7f5'))
+            if x % 25 == 0 or y % 25 == 0:
+                img.putpixel((x, y), hexc('#aac4e8'))
+    rnd = random.Random(13)
+    pencil = hexc('#6b7385', 140)
+    # axes with arrows
+    line(img, 25, 185, 150, 185, pencil)
+    line(img, 25, 185, 25, 95, pencil)
+    poly(img, [(146, 182), (150, 185), (146, 188)], pencil, closed=False)
+    poly(img, [(22, 99), (25, 95), (28, 99)], pencil, closed=False)
+    for i in range(1, 6):
+        line(img, 25 + i * 25, 184, 25 + i * 25, 186, pencil)
+        digits(img, str(i), 24 + i * 25, 188, hexc('#6b7385', 120))
+    # a red line chart with dots
+    pts = [(25, 180), (45, 166), (65, 172), (85, 148), (105, 152), (125, 124), (145, 110)]
+    red = hexc('#e8443c', 160)
+    poly(img, pts, red, closed=False)
+    for (x, y) in pts:
+        box(img, x - 1, y - 1, 3, 3, red)
+    # a dotted blue parabola
+    blue = hexc('#3f86e0', 140)
+    prev = None
+    for i in range(0, 61):
+        x = 30 + i * 2
+        y = 30 + ((x - 90) / 30.0) ** 2 * 14
+        if prev and i % 2 == 0:
+            line(img, prev[0], prev[1], x, y, blue)
+        prev = (x, y)
+    text(img, 'Y=X', 104, 30, blue)
+    digits(img, '2', 122, 28, blue)
+    # compass arc and pivot
+    ring(img, 48, 60, 20, pencil, 0.2, 4.6)
+    box(img, 47, 59, 3, 3, pencil)
+    line(img, 48, 60, 64, 48, hexc('#6b7385', 90), dash=(2, 2))
+    # eraser smudges
+    for _ in range(5):
+        disc(img, rnd.randrange(20, 140), rnd.randrange(70, 180), rnd.randrange(6, 12), rnd.randrange(3, 6), hexc('#dfe3ea', 70))
+    return img
+
+
+def arena_kraft():
+    rnd = random.Random(11)
+    img = fill('#c9a374')
+    for _ in range(160):
+        x, y = rnd.randrange(AW), rnd.randrange(AH)
+        for i in range(rnd.randrange(3, 9)):
+            blend(img, x + i, y, hexc('#b99263'))
+    noise(img, rnd, 1000, [hexc('#d6b285'), hexc('#bd955f')])
+    # flap crease and packing tape over it
+    cx = AW // 2
+    box(img, cx - 11, 0, 22, AH, hexc('#e8cf9e', 120))
+    line(img, cx - 11, 0, cx - 11, AH, hexc('#b48d5e', 160))
+    line(img, cx + 10, 0, cx + 10, AH, hexc('#b48d5e', 160))
+    line(img, cx - 6, 0, cx - 6, AH, hexc('#ffffff', 70))
+    for y in range(AH):
+        blend(img, cx, y, hexc('#a8814f', 140))
+    # FRAGILE stamp, distressed
+    red = hexc('#c8302b', 150)
+    dry = lambda: rnd.random() < 0.22  # noqa: E731
+    poly(img, [(12, 30), (66, 30), (66, 46), (12, 46)], red, skip=dry)
+    poly(img, [(14, 32), (64, 32), (64, 44), (14, 44)], red, skip=dry)
+    text(img, 'FRAGILE', 18, 35, red, skip=dry)
+    # this side up arrows
+    for ax in (108, 128):
+        poly(img, [(ax, 24), (ax + 6, 30), (ax + 2, 30), (ax + 2, 38), (ax - 2, 38), (ax - 2, 30), (ax - 6, 30)], hexc('#2a1d0e', 150))
+    text(img, 'THIS', 106, 42, hexc('#2a1d0e', 120))
+    text(img, 'WAY UP', 100, 51, hexc('#2a1d0e', 120))
+    # shipping label with a barcode
+    shadowed_paper(img, 96, 138, 52, 46, hexc('#f7f3ea', 240))
+    for i, ly in enumerate((143, 149, 155)):
+        box(img, 100, ly, 30 - i * 6, 2, hexc('#9aa0aa', 200))
+    bx = 100
+    while bx < 144:
+        w = rnd.choice((1, 1, 2, 3))
+        box(img, bx, 162, w, 16, hexc('#2a1d0e', 210))
+        bx += w + rnd.choice((1, 1, 2))
+    # recycle mark (three arrows round a triangle)
+    tri = [(36, 150), (50, 174), (22, 174)]
+    poly(img, tri, hexc('#3c6e3a', 140), dash=(5, 2))
+    return img
+
+
+def arena_desk():
+    rnd = random.Random(5)
+    img = fill('#dba56a')
+    plank = 20
+    tones = ['#dba56a', '#d6a064', '#e0ab70', '#d39b5e']
+    for band in range(AH // plank + 1):
+        y0 = band * plank
+        x = -rnd.randrange(10, 90)
+        while x < AW:
+            ln = rnd.randrange(80, 140)
+            x0, x1 = max(x, 0), min(x + ln, AW)
+            box(img, x0, y0, x1 - x0, plank, hexc(rnd.choice(tones)))
+            # long meandering grain lines, a little broken like real grain
+            for _ in range(rnd.randrange(3, 5)):
+                gy = y0 + 3 + rnd.uniform(0, plank - 7)
+                amp, per, ph = rnd.uniform(0.5, 1.8), rnd.uniform(16, 34), rnd.uniform(0, 6.3)
+                col = hexc('#c08350', rnd.randrange(90, 170))
+                for xx in range(x0, x1):
+                    if rnd.random() < 0.07:
+                        continue
+                    yy = round(gy + amp * math.sin(xx / per + ph))
+                    if y0 + 2 <= yy < y0 + plank - 1:
+                        blend(img, xx, yy, col)
+            # a cathedral arch (nested grain peaks) on some planks
+            if ln > 90 and rnd.random() < 0.55:
+                cx = x + rnd.randrange(30, ln - 30)
+                for k in range(3):
+                    w = 9 + k * 6
+                    for xx in range(cx - w, cx + w + 1):
+                        if not (x0 <= xx < x1):
+                            continue
+                        t = (xx - cx) / w
+                        yy = round(y0 + plank - 3 - k * 3 - (1 - t * t) * (8 - k * 2))
+                        if y0 + 2 <= yy < y0 + plank - 1:
+                            blend(img, xx, yy, hexc('#b8794a', 150))
+            # plank end seam
+            if x + ln < AW:
+                for yy in range(y0 + 1, y0 + plank):
+                    blend(img, x + ln, yy, hexc('#a86c35'))
+                    blend(img, x + ln + 1, yy, hexc('#e9b97f', 160))
+            x += ln
+        for xx in range(AW):
+            blend(img, xx, y0, hexc('#a86c35'))
+            blend(img, xx, y0 + 1, hexc('#e9b97f'))
+    # knots
+    for (kx, ky) in ((36, 50), (118, 110), (64, 170), (140, 30)):
+        for r, a in ((1.5, 220), (3.0, 150), (4.5, 90)):
+            ring(img, kx, ky, r, hexc('#9a5f2c', a))
+        disc(img, kx, ky, 1.2, 1.0, hexc('#7d4a20'))
+    # nail heads at the plank seams
+    for band in range(1, AH // plank + 1):
+        y = band * plank
+        for x in (6, AW - 7):
+            box(img, x, y - 3, 2, 2, hexc('#6b5440'))
+            blend(img, x, y - 3, hexc('#c0a890'))
+    # scratches
+    for _ in range(12):
+        x, y = rnd.randrange(10, AW - 20), rnd.randrange(10, AH - 10)
+        ln = rnd.randrange(6, 18)
+        a = rnd.uniform(-0.4, 0.4)
+        line(img, x, y, x + math.cos(a) * ln, y + math.sin(a) * ln, hexc('#f3cf9c', 90))
+    # coffee ring
+    ring(img, 112, 160, 14, hexc('#6b3e16', 80), 0.0, 5.4)
+    ring(img, 112, 160, 13, hexc('#6b3e16', 45), 0.5, 5.0)
+    # carved initials and a heart
+    carve = hexc('#8a5226', 170)
+    text(img, 'LK', 30, 120, carve)
+    hx, hy = 50, 121
+    for (x, y) in ((1, 0), (2, 0), (4, 0), (5, 0), (0, 1), (3, 1), (6, 1), (0, 2), (6, 2), (1, 3), (5, 3), (2, 4), (4, 4), (3, 5)):
+        blend(img, hx + x, hy + y, carve)
+    return img
+
+
+def arena_chalk():
+    rnd = random.Random(31)
+    img = fill('#2f4a3e')
+    noise(img, rnd, 2600, [hexc('#35533f'), hexc('#2a4237'), hexc('#3a5848')])
+    # erased smudges and swirls
+    for _ in range(9):
+        disc(img, rnd.randrange(10, AW - 10), rnd.randrange(10, AH - 10), rnd.randrange(10, 26), rnd.randrange(6, 14), hexc('#ffffff', 14))
+    for _ in range(5):
+        cx, cy = rnd.randrange(20, AW - 20), rnd.randrange(20, AH - 20)
+        ring(img, cx, cy, rnd.randrange(10, 22), hexc('#ffffff', 26), rnd.random() * 3, rnd.random() * 3 + 2.5)
+    chalk = hexc('#f4f1e6', 165)
+    dusty = lambda: rnd.random() < 0.12  # noqa: E731
+    # hopscotch
+    hx, hy, s = 18, 112, 16
+    cells = [(0, 4), (0, 3), (-0.5, 2), (0.5, 2), (0, 1), (-0.5, 0), (0.5, 0)]
+    for i, (cxo, row) in enumerate(cells):
+        x = hx + 8 + cxo * s
+        y = hy + row * s
+        poly(img, [(x, y), (x + s, y), (x + s, y + s), (x, y + s)], chalk, skip=dusty)
+        digits(img, str(7 - i), x + 7, y + 6, chalk)
+    # sun
+    sun = hexc('#ffe27a', 170)
+    ring(img, 128, 34, 9, sun)
+    for i in range(10):
+        a = i / 10 * math.tau
+        line(img, 128 + math.cos(a) * 12, 34 + math.sin(a) * 12, 128 + math.cos(a) * 17, 34 + math.sin(a) * 17, sun, skip=dusty)
+    # tic-tac-toe
+    tx, ty = 100, 140
+    for i in (1, 2):
+        line(img, tx + i * 12, ty, tx + i * 12, ty + 36, chalk, skip=dusty)
+        line(img, tx, ty + i * 12, tx + 36, ty + i * 12, chalk, skip=dusty)
+    for (cx, cy) in ((0, 0), (1, 1), (2, 2)):
+        x, y = tx + cx * 12 + 3, ty + cy * 12 + 3
+        line(img, x, y, x + 6, y + 6, hexc('#ff9ec4', 180))
+        line(img, x + 6, y, x, y + 6, hexc('#ff9ec4', 180))
+    for (cx, cy) in ((2, 0), (0, 2)):
+        ring(img, tx + cx * 12 + 6, ty + cy * 12 + 6, 3.5, hexc('#8fd3ff', 180))
+    # sums and a star
+    digits(img, '2+2=4', 22, 30, chalk)
+    digits(img, '7x3=21', 22, 40, hexc('#8fd3ff', 150))
+    star = [(64 + math.cos(-math.pi / 2 + i * math.pi * 4 / 5) * 8, 70 + math.sin(-math.pi / 2 + i * math.pi * 4 / 5) * 8) for i in range(5)]
+    poly(img, star, hexc('#ffe27a', 170), skip=dusty)
+    text(img, 'HOP DAY', 96, 70, chalk, skip=dusty)
+    # wooden frame with a chalk tray along the bottom
+    for i in range(4):
+        col = hexc('#a5703c') if i in (1, 2) else hexc('#7d4f25')
+        for x in range(AW):
+            img.putpixel((x, i), col)
+        for y in range(AH):
+            img.putpixel((i, y), col)
+            img.putpixel((AW - 1 - i, y), col)
+    for i in range(7):
+        col = hexc('#a5703c') if 1 <= i <= 4 else hexc('#7d4f25')
+        for x in range(AW):
+            img.putpixel((x, AH - 1 - i), col)
+    box(img, 24, AH - 6, 12, 3, hexc('#f4f1e6'))
+    box(img, 40, AH - 6, 9, 3, hexc('#ff9ec4'))
+    box(img, 120, AH - 6, 14, 3, hexc('#fff3a0'))
+    box(img, 64, AH - 7, 16, 4, hexc('#55606e'))
+    box(img, 64, AH - 7, 16, 1, hexc('#8a96a6'))
+    return img
+
+
+def arena_blueprint():
+    rnd = random.Random(17)
+    img = fill('#21529c')
+    for y in range(AH):
+        for x in range(AW):
+            if x % 8 == 0 or y % 8 == 0:
+                img.putpixel((x, y), hexc('#2a5da8'))
+            if x % 40 == 0 or y % 40 == 0:
+                img.putpixel((x, y), hexc('#3a6dbb'))
+    noise(img, rnd, 400, [hexc('#1e4c92'), hexc('#2757a2')])
+    ln = hexc('#cfe2ff', 120)
+    faint = hexc('#cfe2ff', 70)
+    # house elevation
+    hx, hy, w, h = 30, 46, 64, 40
+    poly(img, [(hx, hy), (hx + w, hy), (hx + w, hy + h), (hx, hy + h)], ln)
+    poly(img, [(hx - 4, hy), (hx + w // 2, hy - 24), (hx + w + 4, hy)], ln, closed=False)
+    poly(img, [(hx + 26, hy + h), (hx + 26, hy + 18), (hx + 38, hy + 18), (hx + 38, hy + h)], ln, closed=False)
+    for wx in (hx + 6, hx + 46):
+        poly(img, [(wx, hy + 8), (wx + 12, hy + 8), (wx + 12, hy + 20), (wx, hy + 20)], ln)
+        line(img, wx + 6, hy + 8, wx + 6, hy + 20, faint)
+        line(img, wx, hy + 14, wx + 12, hy + 14, faint)
+    # dimension lines
+    dy = hy + h + 8
+    line(img, hx, dy, hx + w, dy, faint)
+    for x in (hx, hx + w):
+        line(img, x, dy - 3, x, dy + 3, faint)
+    poly(img, [(hx + 4, dy - 2), (hx, dy), (hx + 4, dy + 2)], faint, closed=False)
+    poly(img, [(hx + w - 4, dy - 2), (hx + w, dy), (hx + w - 4, dy + 2)], faint, closed=False)
+    digits(img, "24'", hx + w // 2 - 6, dy + 3, ln)
+    dx = hx + w + 10
+    line(img, dx, hy, dx, hy + h, faint)
+    digits(img, "12'", dx + 3, hy + h // 2 - 2, ln)
+    # gear
+    gx, gy = 46, 150
+    ring(img, gx, gy, 14, ln)
+    ring(img, gx, gy, 5, ln)
+    for i in range(10):
+        a = i / 10 * math.tau
+        line(img, gx + math.cos(a) * 14, gy + math.sin(a) * 14, gx + math.cos(a) * 18, gy + math.sin(a) * 18, ln)
+    line(img, gx - 24, gy, gx + 24, gy, faint, dash=(4, 2))
+    line(img, gx, gy - 24, gx, gy + 24, faint, dash=(4, 2))
+    # compass rose
+    cx, cy = 128, 104
+    poly(img, [(cx, cy - 12), (cx + 3, cy), (cx, cy + 12), (cx - 3, cy)], ln)
+    poly(img, [(cx - 12, cy), (cx, cy - 3), (cx + 12, cy), (cx, cy + 3)], faint)
+    text(img, 'N', cx - 2, cy - 22, ln)
+    # title block
+    tb = (90, 164, 64, 38)
+    poly(img, [(tb[0], tb[1]), (tb[0] + tb[2], tb[1]), (tb[0] + tb[2], tb[1] + tb[3]), (tb[0], tb[1] + tb[3])], ln)
+    line(img, tb[0], tb[1] + 12, tb[0] + tb[2], tb[1] + 12, faint)
+    line(img, tb[0], tb[1] + 24, tb[0] + tb[2], tb[1] + 24, faint)
+    text(img, 'LEAPKIN', tb[0] + 4, tb[1] + 3, ln)
+    text(img, 'HQ', tb[0] + 4, tb[1] + 15, faint)
+    digits(img, '1', tb[0] + 4, tb[1] + 28, faint)
+    return img
+
+
+def arena_sketch():
+    rnd = random.Random(23)
+    img = fill('#fbf6ee')
+    noise(img, rnd, 1800, [hexc('#f2ebdf'), hexc('#fffdf8'), hexc('#efe6d8')])
+    # watercolour washes
+    for (cx, cy, rx, ry, col, edge) in (
+        (44, 60, 30, 22, '#ffb3cf', '#f08ab0'),
+        (120, 150, 32, 24, '#a9dcff', '#79bfee'),
+        (110, 54, 20, 16, '#ffe38a', '#f2c64e'),
+        (40, 160, 22, 18, '#b9efc8', '#86d39c'),
+    ):
+        wash(img, cx, cy, rx, ry, hexc(col, 70), hexc(edge, 95), rnd)
+    pencil = hexc('#5f5a66', 110)
+    # pencil hatching patches
+    for (x0, y0, w, h) in ((96, 92, 40, 22), (16, 110, 30, 18)):
+        for i in range(-h, w, 3):
+            line(img, x0 + i, y0 + h, x0 + i + h, y0, pencil, skip=lambda: rnd.random() < 0.15)
+    # a sketched leapkin
+    cx, cy = 76, 120
+    ring(img, cx, cy, 13, pencil)
+    ring(img, cx + 0.5, cy + 0.5, 13.5, hexc('#5f5a66', 60), 0.5, 3.0)
+    box(img, cx - 5, cy - 3, 2, 3, pencil)
+    box(img, cx + 4, cy - 3, 2, 3, pencil)
+    ring(img, cx, cy + 2, 5, pencil, 0.5, math.pi - 0.5)
+    line(img, cx, cy - 13, cx, cy - 18, pencil)
+    poly(img, [(cx, cy - 18), (cx + 6, cy - 22), (cx + 2, cy - 17)], pencil)
+    poly(img, [(cx, cy - 18), (cx - 5, cy - 21), (cx - 1, cy - 16)], pencil)
+    # a little flower
+    fx, fy = 128, 186
+    for i in range(5):
+        a = i / 5 * math.tau
+        ring(img, fx + math.cos(a) * 4, fy + math.sin(a) * 4, 3, pencil)
+    line(img, fx, fy + 6, fx - 3, fy + 18, pencil)
+    # colour swatch dabs along the bottom
+    for i, col in enumerate(('#ff8fc0', '#ffc93c', '#7ef0b0', '#8fd3ff', '#b99cff')):
+        disc(img, 18 + i * 12, 194, 4, 3, hexc(col, 150))
+    text(img, 'SKETCH 07', 92, 18, hexc('#5f5a66', 90))
+    # spiral binding along the top
+    for x in range(6, AW - 4, 10):
+        disc(img, x + 2, 7, 1.6, 1.6, hexc('#d8cfc2'))
+        box(img, x + 1, 0, 3, 6, hexc('#9aa0aa'))
+        box(img, x + 1, 0, 1, 6, hexc('#d6dae2'))
+    return img
+
+
+ARENAS = {
+    'mat': arena_mat, 'notebook': arena_notebook, 'cork': arena_cork, 'graph': arena_graph,
+    'kraft': arena_kraft, 'desk': arena_desk, 'chalk': arena_chalk, 'blueprint': arena_blueprint,
+    'sketch': arena_sketch,
+}

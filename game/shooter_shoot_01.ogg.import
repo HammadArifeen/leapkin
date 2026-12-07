@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/shooter_shoot_01.ogg-cbc8c287cc0f757d83d0d4ef3e9b4f86.oggstr"
+
+[deps]
+
+source_file="res://game/shooter_shoot_01.ogg"
+dest_files=[ "res://.import/shooter_shoot_01.ogg-cbc8c287cc0f757d83d0d4ef3e9b4f86.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

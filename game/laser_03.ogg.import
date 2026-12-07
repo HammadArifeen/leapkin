@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/laser_03.ogg-ea127a64c83f7d7bf4b9841098f988cf.oggstr"
+
+[deps]
+
+source_file="res://game/laser_03.ogg"
+dest_files=[ "res://.import/laser_03.ogg-ea127a64c83f7d7bf4b9841098f988cf.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

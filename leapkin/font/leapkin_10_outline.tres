@@ -1,0 +1,14 @@
+[gd_resource type="DynamicFont" load_steps=2 format=2]
+
+[sub_resource type="DynamicFontData" id=1]
+antialiased = false
+hinting = 0
+font_path = "res://leapkin/font/leapkin.ttf"
+
+[resource]
+size = 10
+outline_size = 1
+outline_color = Color( 0.164706, 0.113725, 0.054902, 1 )
+extra_spacing_top = 0
+extra_spacing_char = 1
+font_data = SubResource( 1 )

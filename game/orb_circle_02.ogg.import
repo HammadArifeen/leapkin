@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/orb_circle_02.ogg-52dd59ce8b4ec23ccdfd62714dbb4662.oggstr"
+
+[deps]
+
+source_file="res://game/orb_circle_02.ogg"
+dest_files=[ "res://.import/orb_circle_02.ogg-52dd59ce8b4ec23ccdfd62714dbb4662.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

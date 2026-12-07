@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/bomb_01.ogg-8a2fee62da1ba803b16f5494159dd94a.oggstr"
+
+[deps]
+
+source_file="res://game/bomb_01.ogg"
+dest_files=[ "res://.import/bomb_01.ogg-8a2fee62da1ba803b16f5494159dd94a.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

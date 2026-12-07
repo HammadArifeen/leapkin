@@ -1,0 +1,13 @@
+builds/
+.import/
+.claude/
+__pycache__/
+reddit/leapkin/node_modules/
+reddit/leapkin/dist/
+reddit/leapkin/public/godot/
+reddit/leapkin/.devvit/
+
+# an old build from the Devvit spike
+.autoconverted/
+gdre_export.log
+reddit/godot-build/

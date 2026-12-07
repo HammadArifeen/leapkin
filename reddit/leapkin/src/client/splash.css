@@ -1,0 +1,354 @@
+@import './base.css';
+
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  padding: calc(12px + var(--safe-t)) 14px calc(12px + var(--safe-b));
+}
+
+.logo {
+  display: block;
+  width: 309px;
+  height: 78px;
+  animation: logo-bob 2.4s steps(1, end) infinite;
+}
+
+@keyframes logo-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.tag {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px 3px 9px;
+  white-space: nowrap;
+}
+
+.tag .date {
+  font-size: 10px;
+  color: var(--mint);
+}
+
+.tag .k {
+  font-size: 10px;
+  color: var(--yel-hi);
+}
+
+.tag .tw {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.twist-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: -4px -1px -3px -3px;
+  image-rendering: pixelated;
+}
+
+.twist-icon:not([src]) {
+  visibility: hidden;
+}
+
+.today {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.play-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.buddy {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 4px;
+}
+
+.buddy .sprite {
+  display: block;
+}
+
+.play {
+  min-width: 180px;
+  height: 84px;
+  padding: 0 22px;
+  font-size: 40px;
+  color: var(--white);
+  animation: play-breathe 1.6s steps(1, end) infinite;
+}
+
+.play .outlined {
+  --o: 4px;
+}
+
+.play.down {
+  animation: none;
+}
+
+@keyframes play-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-3px); }
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.live .dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--white);
+  animation: blink 1.2s steps(1, end) infinite;
+}
+
+.live.quiet .dot {
+  background: var(--mint);
+}
+
+@keyframes blink {
+  50% { opacity: 0.25; }
+}
+
+.leader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--ink-soft);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.leader .nm {
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.leader .twist-ico {
+  margin: -4px -2px -4px 0;
+}
+
+/* ------------------------------------------------------------ past days */
+
+.final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.final-title {
+  --px: 3px;
+  font-size: 30px;
+  font-weight: normal;
+  color: var(--red);
+  text-shadow: 3px 0 0 var(--white), -3px 0 0 var(--white), 0 3px 0 var(--white), 0 -3px 0 var(--white), 5px 5px 0 var(--shadow);
+}
+
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 31%;
+  max-width: 150px;
+  min-width: 0;
+}
+
+.step .sprite {
+  margin-bottom: -2px;
+}
+
+.step .who {
+  width: 100%;
+  text-align: center;
+  font-size: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  margin-bottom: 4px;
+}
+
+/* Place number and gem count sit side by side at the top of the block. */
+.step .block {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.step .block .n {
+  font-size: 30px;
+}
+
+.step .block .g {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 9px;
+  font-size: 10px;
+}
+
+.step.p1 .block { height: 86px; }
+.step.p2 .block { height: 64px; }
+.step.p3 .block { height: 48px; }
+
+.step.empty .sprite {
+  opacity: 0.35;
+}
+
+/* ------------------------------------------------------------ short cards */
+
+@media (max-height: 470px) {
+  .card {
+    gap: 10px;
+  }
+  .logo {
+    width: 206px;
+    height: 52px;
+  }
+  .buddy {
+    width: 72px;
+    height: 72px;
+  }
+  .play {
+    height: 70px;
+    min-width: 150px;
+    font-size: 30px;
+  }
+  .play .outlined {
+    --o: 3px;
+  }
+  .leader {
+    display: none !important;
+  }
+  .step.p1 .block { height: 66px; }
+  .step.p2 .block { height: 50px; }
+  .step.p3 .block { height: 38px; }
+}
+
+/* Devvit's regular inline card is about 320px tall: keep the logo and buddies. */
+@media (max-height: 360px) {
+  .card {
+    gap: 8px;
+    padding-top: calc(8px + var(--safe-t));
+    padding-bottom: calc(8px + var(--safe-b));
+  }
+  .today {
+    gap: 8px;
+  }
+  .tag {
+    padding: 5px 8px 2px 8px;
+    gap: 3px;
+  }
+  .play {
+    height: 64px;
+  }
+  .final {
+    gap: 6px;
+  }
+  .final-title {
+    font-size: 20px;
+    --px: 2px;
+  }
+}
+
+/* Past days on a short card: the tags are the header, the podium shrinks. */
+@media (max-height: 400px) {
+  .past .logo {
+    display: none;
+  }
+  .step.p1 .block { height: 52px; }
+  .step.p2 .block { height: 45px; }
+  .step.p3 .block { height: 38px; }
+  .step .block {
+    padding-top: 6px;
+  }
+  .step .block .n {
+    font-size: 20px;
+  }
+  .step .block .g {
+    margin-top: 5px;
+  }
+}
+
+@media (max-height: 260px) {
+  .logo,
+  .buddy {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .buddy {
+    width: 72px;
+    height: 72px;
+  }
+  .play {
+    min-width: 140px;
+  }
+}
+
+/* Big screens (expanded or desktop preview): double everything, still crisp. */
+@media (min-width: 900px) and (min-height: 660px) {
+  body:not(.past) .card {
+    zoom: 2;
+  }
+}
+
+/* The podium is taller, so it needs more room before doubling. */
+@media (min-width: 900px) and (min-height: 1060px) {
+  .past .card {
+    zoom: 2;
+  }
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/restart_game_02.ogg-6c5e48f70bfe1f29cb638327caae8f0b.oggstr"
+
+[deps]
+
+source_file="res://game/restart_game_02.ogg"
+dest_files=[ "res://.import/restart_game_02.ogg-6c5e48f70bfe1f29cb638327caae8f0b.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

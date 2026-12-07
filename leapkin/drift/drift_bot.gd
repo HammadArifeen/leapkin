@@ -1,0 +1,70 @@
+extends Reference
+# A simple driver for Leapkin Drift. It drives the demo kart behind the start
+# screen, and on practice runs with debugBot it plays for balance checks.
+# It steers away from nearby bugs and walls, goes for gifts and hearts, and
+# when nothing is close it drifts in charged loops to keep boosting.
+
+var level
+var kart
+var skill := 1.0             # <1 reacts later (a weaker player)
+var _cruise_side := 1
+var _cruise_t := 0.0
+
+
+func _init(l, k) -> void:
+	level = l
+	kart = k
+
+
+func turn(delta: float) -> int:
+	var p: Vector2 = kart.position
+	var want := Vector2.ZERO
+	var danger := 0.0
+	var reach: float = 46.0 * skill
+	for b in level.bugs:
+		if b.dead:
+			continue
+		var v: Vector2 = p - b.position
+		var d: float = max(v.length(), 3.0)
+		if d < reach:
+			var w: float = reach / d - 1.0
+			want += v / d * w
+			danger += w
+	# walls: start turning early, the kart can't stop
+	var a: Vector2 = Leapkin.ARENA
+	var look: Vector2 = p + kart.dir * 26.0
+	var wall := Vector2.ZERO
+	if look.x < -a.x + 12.0:
+		wall.x += 1.0
+	elif look.x > a.x - 12.0:
+		wall.x -= 1.0
+	if look.y < -a.y + 12.0:
+		wall.y += 1.0
+	elif look.y > a.y - 12.0:
+		wall.y -= 1.0
+	want += wall * 2.5
+	for pk in level.pickups:
+		var v2: Vector2 = pk.position - p
+		if v2.length() < 120.0:
+			want += v2.normalized() * (1.4 if pk.kind == "gift" else (1.6 if level.hp() < 3 else 0.6))
+	if danger < 0.15 and wall == Vector2.ZERO and want.length() < 0.5:
+		return _cruise(delta)
+	_cruise_t = 0.0
+	if want.length() < 0.05:
+		return 0
+	var ang: float = kart.heading.angle_to(want)
+	if abs(ang) < 0.3:
+		return 0
+	return 1 if ang > 0.0 else -1
+
+
+func _cruise(delta: float) -> int:
+	# hold a turn until the boost charges, then let go to fire it
+	_cruise_t += delta
+	if _cruise_t < kart.stats.charge_time + 0.12:
+		return _cruise_side
+	if _cruise_t < kart.stats.charge_time + 0.55:
+		return 0
+	_cruise_t = 0.0
+	_cruise_side = -_cruise_side if randf() < 0.4 else _cruise_side
+	return _cruise_side

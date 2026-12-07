@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/splash_01.ogg-a41deb5a9f9d8aad4faa538b8f1ed2fc.oggstr"
+
+[deps]
+
+source_file="res://game/splash_01.ogg"
+dest_files=[ "res://.import/splash_01.ogg-a41deb5a9f9d8aad4faa538b8f1ed2fc.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

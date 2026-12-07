@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/lose_01.ogg-1248c852db535043d978aee93b20bcfb.oggstr"
+
+[deps]
+
+source_file="res://game/lose_01.ogg"
+dest_files=[ "res://.import/lose_01.ogg-1248c852db535043d978aee93b20bcfb.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

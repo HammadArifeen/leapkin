@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/powerup_03.ogg-7eb4677e8c882c8e507e713572558130.oggstr"
+
+[deps]
+
+source_file="res://game/powerup_03.ogg"
+dest_files=[ "res://.import/powerup_03.ogg-7eb4677e8c882c8e507e713572558130.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

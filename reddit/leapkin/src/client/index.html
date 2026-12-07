@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#f3e6cf" />
+    <title>Leapkin</title>
+    <link rel="preload" href="/fonts/leapkin.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/art/chars/leapkin.png" as="image" />
+    <link rel="stylesheet" type="text/css" href="style.css" />
+  </head>
+  <body>
+    <canvas id="canvas" tabindex="-1"></canvas>
+
+    <!-- Start screen: shown instantly while Godot downloads behind it. -->
+    <div id="start" class="screen start">
+      <div class="deco" id="deco" aria-hidden="true"></div>
+      <div class="col">
+        <header class="topbar">
+          <div class="stk navy day-tag" id="day-tag">
+            <span class="date" id="day-kind">DAILY</span>
+            <span id="day-num">#1</span>
+            <span class="date" id="day-date"></span>
+          </div>
+          <div class="brand" id="brand">
+            <img class="logo" src="/art/ui/logo.png" alt="Leapkin" width="206" height="52" />
+            <div class="mode-row">
+              <span class="stk mode-word" id="mode-word"><span class="outlined" id="mode-word-text">HOP</span></span>
+              <button class="stk white mode-btn" id="mode-btn" aria-label="Switch to drift mode">SWITCH MODE</button>
+            </div>
+          </div>
+          <div class="stk yellow streak-tag" id="streak-tag" title="Day streak">
+            <span class="star-icon"></span><span id="streak-num">0</span>
+          </div>
+        </header>
+
+        <div class="twist" id="twist">
+          <div class="twist-card">
+            <img class="twist-desk" id="twist-desk" alt="" width="43" height="55" />
+            <div class="twist-body">
+              <div class="stk pink twist-name"><span class="twist-car" id="twist-car" hidden></span><img class="twist-icon" id="twist-icon" alt="" width="17" height="17" /><span class="label" id="twist-k">TODAY</span><span id="twist-name">DAILY HOP</span></div>
+              <p class="twist-desc" id="twist-desc"></p>
+              <p class="twist-map" id="twist-map"></p>
+            </div>
+          </div>
+          <p class="live-line" id="live-line" hidden>
+            <span class="dot"></span><span id="live-now">0 HOPPING NOW</span><span class="sep">•</span><span id="live-played">0 PLAYED TODAY</span>
+          </p>
+        </div>
+
+        <section class="stage" id="stage" aria-label="Character select">
+          <canvas class="rays" id="rays"></canvas>
+          <button class="stk white arrow left" id="prev" aria-label="Previous character"><span class="tri"></span></button>
+          <button class="stk white arrow right" id="next" aria-label="Next character"><span class="tri"></span></button>
+          <div class="hero-wrap" id="hero-wrap" role="button" aria-label="Pick this character"></div>
+          <canvas class="pedestal" id="pedestal"></canvas>
+          <div class="name-row">
+            <div class="stk white name-label wave" id="name-label"></div>
+            <div class="stk red lock-tag" id="lock-tag" hidden></div>
+          </div>
+        </section>
+
+        <div class="roster" id="roster"></div>
+
+        <section class="stk white panel top3" id="top3">
+          <div class="panel-head">
+            <span class="top3-k" id="top3-title">TODAY'S TOP HOPPERS</span>
+            <span class="head-btns">
+              <button class="stk pink board-btn" id="book-btn" hidden><span class="book-icon"></span><span id="book-num">0</span></button>
+              <button class="stk yellow board-btn" id="board-btn"><span class="gem-icon"></span>BOARD</button>
+            </span>
+          </div>
+          <p class="top3-how" id="top3-how"></p>
+          <ol class="top3-list" id="top3-list"></ol>
+        </section>
+
+        <div class="go">
+          <div class="tries" id="tries"></div>
+          <div class="go-slot">
+            <div class="stk white loadbar" id="loadbar">
+              <div class="track"><div class="fill" id="load-fill"></div></div>
+              <span class="label" id="load-label">LOADING</span>
+            </div>
+            <button class="stk yellow x2 big-btn" id="start-btn" hidden>
+              <span><span class="outlined" id="start-label">START</span></span>
+            </button>
+          </div>
+          <div class="sub-links">
+            <button class="link" id="practice-btn" hidden>PRACTICE</button>
+            <button class="link" id="login-btn" hidden>LOG IN TO RANK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result card, over the frozen game. -->
+    <div id="result" class="screen result" hidden>
+      <div class="backdrop"></div>
+      <div class="stk white card" id="result-card">
+        <div class="tape"></div>
+        <div class="card-scroll" id="card-scroll">
+          <div class="res-head"><span class="stk navy tag" id="res-kind">DAILY</span></div>
+          <div class="score-row">
+            <span class="gem-icon spin" id="res-gem"></span>
+            <span class="res-bug" id="res-bug" hidden></span>
+            <span class="score outlined" id="res-score">0</span>
+          </div>
+          <div class="score-label" id="res-score-label">GEMS</div>
+          <div class="goal-row"><div class="stk pink goal-pill" id="res-goal"></div></div>
+          <div class="chips" id="res-chips"></div>
+          <button class="stk yellow sticker-panel" id="res-sticker" hidden></button>
+          <div class="stk mint unlock" id="res-unlock" hidden></div>
+          <div class="stk navy teaser" id="res-teaser" hidden></div>
+          <div class="board" id="res-board"></div>
+          <p class="follow" id="res-follow"></p>
+        </div>
+        <div class="actions">
+          <button class="stk pink share-btn" id="share-btn">SHARE</button>
+          <button class="stk yellow x2 big-btn" id="again-btn">
+            <span><span class="outlined" id="again-label">TRY AGAIN</span></span>
+          </button>
+          <div class="row2">
+            <button class="stk white char-btn" id="char-btn" aria-label="Back to the menu"><span id="char-btn-icon"></span>MENU</button>
+            <button class="link" id="res-login" hidden>LOG IN TO RANK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard sheet. -->
+    <div id="sheet" class="sheet" hidden>
+      <div class="backdrop" id="sheet-backdrop"></div>
+      <div class="stk white sheet-card">
+        <div class="sheet-head">
+          <span class="sheet-titles">
+            <span class="title wave" id="sheet-title">LEADERBOARD</span>
+            <span class="stk sheet-mode" id="sheet-mode" hidden>HOP</span>
+          </span>
+          <button class="stk red close" id="sheet-close" aria-label="Close">×</button>
+        </div>
+        <div class="sheet-body">
+          <div class="board" id="sheet-board"></div>
+          <div class="book" id="sheet-book" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="main.ts"></script>
+  </body>
+</html>

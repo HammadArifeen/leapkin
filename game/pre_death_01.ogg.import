@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/pre_death_01.ogg-3f6bf8ba603ee252c7001023f5ea5c04.oggstr"
+
+[deps]
+
+source_file="res://game/pre_death_01.ogg"
+dest_files=[ "res://.import/pre_death_01.ogg-3f6bf8ba603ee252c7001023f5ea5c04.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

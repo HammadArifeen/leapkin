@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/menu_impact_01.ogg-09400f0721ed5dd82b0af87889e5fd20.oggstr"
+
+[deps]
+
+source_file="res://game/menu_impact_01.ogg"
+dest_files=[ "res://.import/menu_impact_01.ogg-09400f0721ed5dd82b0af87889e5fd20.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0

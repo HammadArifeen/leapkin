@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/bullet_explode_02.ogg-cee951e416011c49d791f235ec9495ef.oggstr"
+
+[deps]
+
+source_file="res://game/bullet_explode_02.ogg"
+dest_files=[ "res://.import/bullet_explode_02.ogg-cee951e416011c49d791f235ec9495ef.oggstr" ]
+
+[params]
+
+loop=false
+loop_offset=0
