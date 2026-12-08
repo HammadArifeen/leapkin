@@ -5,10 +5,10 @@ Deadline: Tue 2026-12-08, 6:00 pm PT
 Categories: **Best Daily Game** (plus any others you enter)
 
 Fill in before submitting:
-- Demo post link (pinned hub post in r/leapkin_dev): `TODO`
+- Demo post link (pinned hub post in r/leapkin_dev): https://www.reddit.com/r/leapkin_dev/comments/1yeizj5/leapkin/
 - App link on developers.reddit.com: https://developers.reddit.com/apps/leapkin
 - Source code: https://github.com/HammadArifeen/leapkin
-- Video: https://www.youtube.com/watch?v=rsgn4NsYHF8 (51 s). The rules want it **under 1 minute** (judges may
+- Video: https://www.youtube.com/watch?v=ELfvXiz_Orc (52 s). The rules want it **under 1 minute** (judges may
   stop watching after that), public on YouTube or Vimeo, filmed on a phone.
 
 Screenshots for the gallery are in `docs/screenshots/` (phone size, in this
