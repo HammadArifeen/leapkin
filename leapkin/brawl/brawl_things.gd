@@ -139,10 +139,10 @@ class Foe:
 				var k: float = 1.0 - float(hp) / max_hp
 				speed = lerp(0.0, 250.0 * SP, k)
 				_spin += delta * (2.0 + 14.0 * k)
-				if awake:
+				if awake and lv.hero_alive():
 					spawn_cd -= delta
 					if spawn_cd <= 0.0:
-						spawn_cd = lerp(5.0, 2.0, k)
+						spawn_cd = lerp(6.0, 3.0, k)
 						punch(Vector2(1.2, 0.85))
 						lv.spawn_foe("red", position, 0.0)
 			"boss_orbit":

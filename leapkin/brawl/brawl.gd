@@ -45,7 +45,8 @@ const STAGES := 2             # deals per world before its boss
 const ROUNDS_PER_STAGE := 2
 const BOSS_SCORE := 10
 const STOMP_R := 13.0
-const HEART_EVERY := 16
+const LATE_MAX := 4            # late arrivals a round can add
+const HEART_EVERY := 24
 const MILESTONE := 25
 const SHOT_SPEED := 230.0
 # who can drop in as extras, in the order they join the run
@@ -167,6 +168,7 @@ var _round_t := 0.0
 var _since_heart := 0       # notes peeled since the last heart dropped
 var pickups := []
 var _more_left := 0           # stragglers still to drop in this round
+var _late := 0                # extra ones sent in for dawdling, this round
 var speed_k := 1.0            # the stickies speed up as the clock runs
 
 
@@ -304,6 +306,10 @@ func hp() -> int:
 	return _hp
 
 
+func gun_range() -> float:
+	return SHOT_SPEED * _shot_life + 12.0
+
+
 func hero_alive() -> bool:
 	return hero.visible and (_running or _idle)
 
@@ -372,7 +378,7 @@ func _physics_process(delta: float) -> void:
 	if not _running:
 		return
 	_time += delta
-	speed_k = 1.1 + 1.1 * clamp(_time / GAME_TIME, 0.0, 1.0)
+	speed_k = 1.1 + 1.3 * clamp(_time / GAME_TIME, 0.0, 1.0)
 	var secs := int(ceil(GAME_TIME - _time))
 	if secs != _shown_secs:
 		_shown_secs = secs
@@ -484,8 +490,9 @@ func _flow(delta: float) -> void:
 		# stragglers keep dropping in, faster as the clock runs
 		_more_t -= delta
 		_round_t += delta
-		if _more_left <= 0 and _round_t > 18.0:
-			_more_left = 1           # dawdle and they keep coming, one at a time
+		if _more_left <= 0 and _round_t > 18.0 and _late < LATE_MAX:
+			_late += 1               # dawdle and a few more come, one at a time
+			_more_left = 1
 			_more_t = max(_more_t, 4.0)
 		if _more_t <= 0.0 and _more_left > 0:
 			_more_left -= 1
@@ -533,6 +540,7 @@ func _start_round() -> void:
 	_round_no += 1
 	_state = "fight"
 	_more_left = 2 + _round_no / 2
+	_late = 0
 	_more_t = 2.0
 	_round_t = 0.0
 	var pool: Array = Rounds.ROUNDS[_tier()]
@@ -567,6 +575,8 @@ func _idle_round() -> void:
 func _start_boss() -> void:
 	_state = "fight"
 	_more_left = 2 + _world * 2
+	_late = 0
+	_round_t = 0.0
 	_more_t = 4.0
 	_stage_i = STAGES
 	_rounds_left = 1
@@ -667,8 +677,8 @@ func _target():
 		var dd: float = hero.position.distance_to(f.position) - f.r
 		if f.kind == "grey":
 			dd += 60.0   # blocks last
-		elif f.boss:
-			dd -= 12.0   # the boss first, when it's about as close
+		elif f.boss and dd < gun_range():
+			dd = min(dd, 30.0)   # a boss in reach comes first, unless something is on top of us
 		if dd < best_d:
 			best_d = dd
 			best = f

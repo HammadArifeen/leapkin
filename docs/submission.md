@@ -8,7 +8,7 @@ Fill in before submitting:
 - Demo post link (pinned hub post in r/leapkin_dev): https://www.reddit.com/r/leapkin_dev/comments/1yeizj5/leapkin/
 - App link on developers.reddit.com: https://developers.reddit.com/apps/leapkin
 - Source code: https://github.com/HammadArifeen/leapkin
-- Video: https://www.youtube.com/watch?v=-DwCfsnp5ik (57 s). The rules want it **under 1 minute** (judges may
+- Video: https://www.youtube.com/watch?v=_gqFZq-5Pao (57 s). The rules want it **under 1 minute** (judges may
   stop watching after that), public on YouTube or Vimeo, filmed on a phone.
 
 Screenshots for the gallery are in `docs/screenshots/` (phone size, in this
@@ -217,7 +217,7 @@ Today and All-time boards per mode, streaks, a sticker book, 9 characters
   a wand that glows while they conjure a ring of ink blobs to fling.
 - Every note has feet that scurry, eyes that follow you, brows, a mouth,
   squash and stretch, and tears in two when peeled.
-- Stragglers drop in during a round and keep coming if you dawdle, and
+- Stragglers drop in during a round, a few more if you dawdle, and
   everything speeds up as the clock runs.
 - Deals every second round: two cards, each with a power-up for you
   (shotgun, sniper, piercing, twin or triple shot, vampire, tanky, speedy

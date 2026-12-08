@@ -18,7 +18,9 @@ func _init(l) -> void:
 func move(delta: float) -> Vector2:
 	var p: Vector2 = level.hero.position
 	var want := Vector2.ZERO
-	var reach: float = 44.0 * skill
+	# never hang back further than the blaster carries
+	var gun: float = level.gun_range() * 0.7
+	var reach: float = min(min(44.0 * skill, 64.0), gun)
 	var nearest = null
 	var nearest_d := 1e9
 	hop = false
@@ -31,7 +33,9 @@ func move(delta: float) -> Vector2:
 		if d < nearest_d:
 			nearest_d = d
 			nearest = f
-		var far: float = reach * (1.6 if f.boss else 1.0)
+		var far: float = min(reach * 1.6, gun) if f.boss else reach
+		if f.boss and not f.awake:
+			far = min(far, 30.0)   # asleep: walk up and wake it
 		if f.kind == "orange" and f.fuse >= 0.0:
 			far = max(far, 46.0)
 			if d < 30.0 and f.fuse < 0.22:
@@ -78,7 +82,7 @@ func move(delta: float) -> Vector2:
 	want += wall * 1.2
 	if want.length() < 0.3:
 		# nothing pressing: close to shooting range, or amble
-		if nearest != null and nearest_d > 70.0:
+		if nearest != null and nearest_d > min(70.0, gun):
 			want += (nearest.position - p).normalized() * 0.6
 		else:
 			_wander_t -= delta

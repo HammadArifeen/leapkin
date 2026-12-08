@@ -81,7 +81,7 @@ its own how-to, tries and boards.
     peeled.
   - **Pink wizards** wave a wand that glows while they conjure a ring of ink
     blobs, then fling them.
-- Stragglers drop in during a round and keep coming if you dawdle, and
+- Stragglers drop in during a round, a few more if you dawdle, and
   everything speeds up as the clock runs.
 - You have **3 hearts**. Touching a note, a blob or a bang costs one. When
   you are hurt, now and then a peeled note drops a heart you can walk over.
