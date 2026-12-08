@@ -14,7 +14,7 @@ Fill in before submitting:
 Screenshots for the gallery are in `docs/screenshots/` (phone size, in this
 order): hop start screen, a hop run, the SWITCH MODE title swap, the drift
 start screen, a drift run, an upgrade pick, a drift result, the brawl start
-screen, a brawl run, a brawl deal, a brawl boss.
+screen, a brawl run, a brawl deal, a brawl boss, the all-twists list.
 
 ### Submitting, step by step (owner only)
 
@@ -133,6 +133,9 @@ Today and All-time boards per mode, streaks, a sticker book, 9 characters
   Paint Day...), and **today's board ranks that quest** while the All-time
   board still ranks gems. It pops in-game as you score it and shows on the
   result card, the feed card and shared comments.
+- Try any twist any time: **TRY ALL 10 TWISTS** on the Hop start screen
+  lists all ten with their side quests, and a tap plays a practice round of
+  that twist (nothing is saved).
 - A sticker book: finish any run on the day and that day's sticker (its desk
   with its twist slapped on) goes in your book, so even a quick try counts.
 - Mobile-first: a tall floor that fills a phone held upright, a fixed

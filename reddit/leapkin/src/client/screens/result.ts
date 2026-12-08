@@ -46,6 +46,8 @@ export type ResultView = {
   stickerCount: number;
   /** Drift and brawl: the run lasted the whole 3:00. */
   survived: boolean;
+  /** A twist tried from the all-twists list: practice, nothing saved. */
+  trial: boolean;
 };
 
 export type ResultHandlers = {
@@ -122,7 +124,7 @@ function paintChips(v: ResultView): void {
   } else if (v.kind === 'practice') {
     chips.push(chip('paper', 'PRACTICE', 'UNRANKED', chips.length));
   } else if (v.kind === 'offline') {
-    chips.push(chip('paper', 'OFFLINE', 'UNRANKED', chips.length));
+    chips.push(chip('paper', v.trial ? 'TWIST TRIAL' : 'OFFLINE', v.trial ? 'NOT SAVED' : 'UNRANKED', chips.length));
   } else if (v.kind === 'unsubmitted') {
     chips.push(chip('paper', 'NOT SAVED', 'NO RANK', chips.length));
   } else if (v.kind === 'saved') {
@@ -151,7 +153,7 @@ function paintGoal(v: ResultView): void {
     const lasted = v.survived ? `${fmtClock(DRIFT_RUN_MS)}!` : fmtClock(v.timeMs);
     box.replaceChildren(look.cardIcon(2), el('span', 'label', v.survived ? 'SURVIVED' : 'LASTED'), el('span', 'v', lasted));
   } else {
-    box.replaceChildren(twistIcon(v.twistId), el('span', 'label', 'BOARD'), el('span', 'v', goalText(v.goalDef, v.goal)));
+    box.replaceChildren(twistIcon(v.twistId), el('span', 'label', v.trial ? 'QUEST' : 'BOARD'), el('span', 'v', goalText(v.goalDef, v.goal)));
   }
   box.classList.remove('slap');
   box.style.visibility = 'hidden';
@@ -328,7 +330,10 @@ function paintActions(v: ResultView): void {
     );
     label.appendChild(sub);
   } else {
-    label.replaceChildren(document.createTextNode(v.loggedIn || v.kind === 'offline' ? 'PRACTICE' : 'PLAY AGAIN'));
+    label.replaceChildren(
+      document.createTextNode(v.trial ? 'TRY AGAIN' : v.loggedIn || v.kind === 'offline' ? 'PRACTICE' : 'PLAY AGAIN')
+    );
+    if (v.trial) label.appendChild(el('span', 'sub', 'SAME TWIST'));
     if (v.loggedIn && v.kind !== 'offline') label.appendChild(el('span', 'sub', 'RANKED TRIES USED'));
   }
   const share = $('share-btn');
@@ -354,6 +359,7 @@ function paintActions(v: ResultView): void {
 function kindTag(v: ResultView): string {
   const ranked = v.kind === 'ranked' || v.kind === 'saved' || v.kind === 'unsubmitted';
   const what = isTimed(v.mode) ? MODE_WORD[v.mode] : 'DAILY';
+  if (v.trial) return 'TWIST TRIAL \u2022 PRACTICE';
   if (v.kind === 'offline') return isTimed(v.mode) ? `OFFLINE ${MODE_WORD[v.mode]}` : 'OFFLINE ROUND';
   return `${what} #${v.day} • ${ranked ? 'RANKED' : 'PRACTICE'}`;
 }

@@ -796,7 +796,9 @@ body.brawl .big-btn {
 
 .sub-links {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
   min-height: 18px;
 }
 
@@ -1221,6 +1223,12 @@ body.brawl .big-btn {
 
 .actions .big-btn .outlined {
   --o: 3px;
+}
+
+/* The shorter button has less room under the word. */
+.actions .big-btn .sub {
+  margin-top: 0;
+  transform: translateY(-1px);
 }
 
 /* No SHARE (logged out or offline): the main button takes the whole row. */
@@ -1694,6 +1702,79 @@ body.brawl .big-btn {
 
 @media (prefers-reduced-motion: reduce) {
   .res-bug {
+    animation: none;
+  }
+}
+
+/* --- all twists ---------------------------------------------------------- */
+
+.twist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.twist-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px 6px 9px;
+  text-align: left;
+  animation: chip-in 320ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms + 80ms);
+}
+
+.twist-row .tw-ico {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+
+.twist-row .tw-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.twist-row .tw-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.twist-row .tw-today {
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  color: var(--white);
+}
+
+.twist-row .tw-desc,
+.twist-row .tw-quest {
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--ink-soft);
+}
+
+.twist-row .tw-quest b {
+  margin-right: 5px;
+  font-weight: normal;
+  color: var(--teal);
+}
+
+.twist-row .tw-try {
+  flex: none;
+  padding: 5px 7px 3px;
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twist-row {
     animation: none;
   }
 }

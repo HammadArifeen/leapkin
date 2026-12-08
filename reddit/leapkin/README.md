@@ -126,6 +126,10 @@ the one you just played) and opens with a slap-down card ("WINDY DAY, ON THE
 CHALKBOARD"). The desk is only the floor, so the day's run is still the same
 for everyone.
 
+You don't have to wait ten days to see them all: **TRY ALL 10 TWISTS** under
+the start button lists every twist with its side quest, and a tap plays a
+practice round of it (nothing is saved).
+
 Each twist also has its own **side quest**, and that's what today's board
 ranks. It's a different thing to chase each day, not just "more gems": catch
 stars on Moon Hop, paint the floor on Paint Day, stand dead still on Gem

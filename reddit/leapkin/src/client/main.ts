@@ -15,7 +15,7 @@ import type {
 } from '../shared/api';
 import { isTimed } from '../shared/api';
 import { CHARACTERS } from '../shared/characters';
-import { dayConfigParts, dayInfo, dayNumberFor } from '../shared/days';
+import { dayConfigParts, dayForTwist, dayInfo, dayNumberFor } from '../shared/days';
 import { api, ApiFailure, MOCK } from './api';
 import { askLogin, goTo, subredditName, toast } from './devvit';
 import { bootGodot } from './godot-loader';
@@ -37,7 +37,7 @@ import {
   type StartMode,
 } from './screens/start';
 import { sfx, unlockAudio } from './sfx';
-import { paintBook } from './stickers';
+import { paintBook, paintTwists } from './stickers';
 import { $, installStickers, pressable, replay, wait } from './ui';
 
 type Phase = 'select' | 'starting' | 'playing' | 'finishing' | 'result';
@@ -50,6 +50,8 @@ type Run = {
   character: CharacterId;
   ended: boolean;
   startedAt: number;
+  /** A twist tried from the all-twists list: local practice, nothing saved. */
+  trial: boolean;
 };
 
 const DEFAULT_UNLOCKED: CharacterId[] = CHARACTERS.filter((c) => c.unlock === null).map((c) => c.id);
@@ -140,8 +142,10 @@ function startMode(): StartMode {
   return stats().triesLeft > 0 ? 'ranked' : 'no_tries';
 }
 
-function localConfig(character: CharacterId, mode: RunMode): RunConfig {
-  const day = dayNumberFor(new Date());
+/** Today's day number: the server's when it has answered, else this clock's. */
+const todayNumber = (): number => state.init?.today.day ?? dayNumberFor(new Date());
+
+function localConfig(character: CharacterId, mode: RunMode, day = dayNumberFor(new Date())): RunConfig {
   const info = dayInfo(day);
   return { mode, seed: info.seed, day, ranked: false, character, ...dayConfigParts(info) };
 }
@@ -250,13 +254,19 @@ async function hideStartScreen(): Promise<void> {
   select.pause();
 }
 
-type SheetMode = 'board' | 'book';
+type SheetMode = 'board' | 'book' | 'twists';
+
+const SHEET_TITLE: Readonly<Record<SheetMode, string>> = {
+  board: 'LEADERBOARD',
+  book: 'STICKER BOOK',
+  twists: 'ALL 10 TWISTS',
+};
 
 function openSheet(mode: SheetMode = 'board'): void {
   const sheet = $('sheet');
   sheet.classList.remove('closing');
   sheet.hidden = false;
-  $('sheet-title').textContent = mode === 'book' ? 'STICKER BOOK' : 'LEADERBOARD';
+  $('sheet-title').textContent = SHEET_TITLE[mode];
   // The board is the selected mode's, and says so.
   const tag = $('sheet-mode');
   tag.hidden = mode !== 'board';
@@ -264,10 +274,14 @@ function openSheet(mode: SheetMode = 'board'): void {
   setModeClass(tag, state.mode);
   const board = $('sheet-board');
   const book = $('sheet-book');
+  const twists = $('sheet-twists');
   board.hidden = mode !== 'board';
   book.hidden = mode !== 'book';
+  twists.hidden = mode !== 'twists';
+  const today = todayNumber();
   if (mode === 'board') mountBoard(board, 'today', state.mode);
-  else paintBook(book, state.stickers, state.init?.today.day ?? dayNumberFor(new Date()));
+  else if (mode === 'book') paintBook(book, state.stickers, today);
+  else paintTwists(twists, dayInfo(today).twist.id, (id) => void beginRun(true, id));
 }
 
 // ------------------------------------------------------------- mode switch
@@ -296,9 +310,15 @@ function closeSheet(): void {
 
 // ---------------------------------------------------------------- run flow
 
-async function beginRun(practice: boolean): Promise<void> {
+/**
+ * Starts a run. `trialTwist` is a twist picked from the all-twists list: a
+ * hop practice round of that twist, played locally with nothing saved.
+ */
+async function beginRun(practice: boolean, trialTwist: string | null = null): Promise<void> {
   if (state.phase === 'starting' || state.phase === 'playing' || state.phase === 'finishing') return;
   if (!isStartRevealed() || isSwitching()) return;
+  const trial = trialTwist !== null;
+  if (trial && state.mode !== 'hop') return;
   const fromResult = resultVisible();
   const mode = state.mode;
   // Drift and brawl have no ghosts, death stamps or live room.
@@ -320,8 +340,8 @@ async function beginRun(practice: boolean): Promise<void> {
   const minShow = wait(fromResult ? 250 : 900);
 
   const [startRes, ghostsRes] = await Promise.all([
-    state.offline ? Promise.resolve(null) : api.runStart(!wantRanked, mode).catch(() => null),
-    state.offline || !hop ? Promise.resolve(null) : api.ghosts().catch(() => null),
+    state.offline || trial ? Promise.resolve(null) : api.runStart(!wantRanked, mode).catch(() => null),
+    state.offline || trial || !hop ? Promise.resolve(null) : api.ghosts().catch(() => null),
   ]);
 
   let token: string | null = null;
@@ -334,8 +354,9 @@ async function beginRun(practice: boolean): Promise<void> {
     config = { ...startRes.config, character };
     if (wantRanked && !ranked && startRes.reason === 'login') toast('LOG IN TO PLAY RANKED. THIS ONE IS PRACTICE.');
   } else {
-    config = localConfig(character, mode);
-    if (!state.offline) toast("CAN'T REACH THE SERVER. THIS RUN IS PRACTICE.");
+    // A trial plays the next day that has the twist, so the game gets that day's setup.
+    config = trial ? localConfig(character, mode, dayForTwist(trialTwist, todayNumber())) : localConfig(character, mode);
+    if (!state.offline && !trial) toast("CAN'T REACH THE SERVER. THIS RUN IS PRACTICE.");
   }
 
   if (hop) {
@@ -352,6 +373,7 @@ async function beginRun(practice: boolean): Promise<void> {
     character,
     ended: false,
     startedAt: performance.now(),
+    trial,
   };
   state.run = run;
 
@@ -364,7 +386,7 @@ async function beginRun(practice: boolean): Promise<void> {
   }
   state.phase = 'playing';
   focusGame();
-  if (!state.offline && hop) {
+  if (!state.offline && hop && !trial) {
     live.start(config.day, character, (n) => {
       state.liveCount = n;
     });
@@ -464,7 +486,7 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
       state.unlocked = [...new Set([...state.unlocked, ...finish.newUnlocks])];
       select.setUnlocked(state.unlocked);
     }
-  } else if (kind === 'offline') {
+  } else if (kind === 'offline' && !run.trial) {
     const best = modeStats.bestToday;
     const mine: RunResult = timed ? { score, timeMs } : { score, timeMs, goal };
     if (!best || betterRun(mode, mine, best)) modeStats.bestToday = mine;
@@ -483,18 +505,19 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
     finish,
     bestToday: modeStats.bestToday,
     streak: state.streak,
-    nextRanked: canRankNow(),
+    nextRanked: !run.trial && canRankNow(),
     triesLeft: modeStats.triesLeft,
     loggedIn: loggedIn(),
     character: run.character,
     subreddit: subredditName() ?? (MOCK ? 'leapkin_dev' : null),
-    boards: !state.offline,
+    boards: !state.offline && !run.trial,
     goal,
     goalDef: twist.goal,
     twistId: twist.id,
     newSticker: !timed && (finish?.newSticker ?? false),
     stickerCount: state.stickers.length,
     survived: timed && e.survived,
+    trial: run.trial,
   });
 }
 
@@ -510,12 +533,16 @@ bindStartButtons({
   },
   board: () => openSheet('board'),
   book: () => openSheet('book'),
+  twists: () => openSheet('twists'),
 });
 
 bindResult({
   again: () => {
     if (state.phase !== 'result') return;
-    void beginRun(!canRankNow());
+    // A twist trial replays the same twist.
+    const last = state.run;
+    if (last?.trial) void beginRun(true, last.config.twistId);
+    else void beginRun(!canRankNow());
   },
   share: (btn) => {
     const run = state.run;

@@ -266,3 +266,12 @@ export const dayConfigParts = (
   goalWord: info.twist.goal.word,
   goalCap: info.twist.goal.cap,
 });
+
+/**
+ * The first day on or after `from` with the twist `id` (every twist comes up
+ * within two cycles). `from` itself if the id is unknown.
+ */
+export const dayForTwist = (id: string, from: number): number => {
+  for (let d = from; d < from + TWISTS.length * 2; d++) if (twistForDay(d).id === id) return d;
+  return from;
+};

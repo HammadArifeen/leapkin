@@ -3,7 +3,7 @@
 // twist slapped on top, plus your best gems and stat for the day.
 
 import type { StickerEntry } from '../shared/api';
-import { dayInfo, goalValue } from '../shared/days';
+import { TWISTS, dayInfo, goalValue } from '../shared/days';
 import { el } from './ui';
 
 export type StickerSize = 'big' | 'small';
@@ -87,4 +87,43 @@ export function paintBook(box: HTMLElement, stickers: StickerEntry[], today: num
     grid.appendChild(s);
   }
   box.appendChild(grid);
+}
+
+/**
+ * Every twist with what it does and its side quest. Tapping one calls `pick`
+ * (a practice round of that twist, whatever today's is).
+ */
+export function paintTwists(box: HTMLElement, todayId: string, pick: (twistId: string) => void): void {
+  box.replaceChildren();
+  const head = el('div', 'book-head');
+  head.appendChild(
+    el(
+      'p',
+      'book-note',
+      'HOP GETS A NEW TWIST AND SIDE QUEST EVERY DAY. TAP ONE TO TRY IT NOW. TRIAL ROUNDS ARE PRACTICE: NOTHING IS SAVED.'
+    )
+  );
+  box.appendChild(head);
+
+  const list = el('div', 'twist-list');
+  TWISTS.forEach((t, i) => {
+    const row = el('button', 'stk white twist-row');
+    row.type = 'button';
+    row.style.setProperty('--i', String(i));
+    row.appendChild(twistIcon(t.id, 'tw-ico'));
+    const txt = el('span', 'tw-txt');
+    const name = el('span', 'tw-name', t.name.toUpperCase());
+    if (t.id === todayId) name.appendChild(el('span', 'stk pink tw-today', 'TODAY'));
+    txt.appendChild(name);
+    txt.appendChild(el('span', 'tw-desc', t.desc));
+    const quest = el('span', 'tw-quest');
+    quest.appendChild(el('b', '', `SIDE QUEST: ${t.goal.name.toUpperCase()}`));
+    quest.appendChild(el('span', '', t.goal.how));
+    txt.appendChild(quest);
+    row.appendChild(txt);
+    row.appendChild(el('span', 'stk yellow tw-try', 'TRY'));
+    row.addEventListener('click', () => pick(t.id));
+    list.appendChild(row);
+  });
+  box.appendChild(list);
 }

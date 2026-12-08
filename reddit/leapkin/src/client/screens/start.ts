@@ -253,6 +253,8 @@ function paintButtons(v: StartView): void {
   $('practice-btn').textContent = 'WARM UP (PRACTICE)';
   $('login-btn').hidden = v.mode !== 'anon';
   $('login-btn').textContent = 'LOG IN TO RANK';
+  // Twists are a hop thing; drift and brawl play the same every day.
+  $('twists-btn').hidden = isTimed(v.runMode);
 }
 
 /** Sets the past-day link (opens today's post). */
@@ -332,6 +334,7 @@ export function bindStartButtons(handlers: {
   login(): void;
   board(): void;
   book(): void;
+  twists(): void;
 }): void {
   const start = $('start-btn');
   pressable(start, () => sfx.tap());
@@ -339,6 +342,7 @@ export function bindStartButtons(handlers: {
   const practice = $('practice-btn');
   practice.addEventListener('click', handlers.practice);
   $('login-btn').addEventListener('click', handlers.login);
+  $('twists-btn').addEventListener('click', handlers.twists);
   const board = $('board-btn');
   pressable(board, () => sfx.tap());
   board.addEventListener('click', handlers.board);

@@ -7,6 +7,7 @@ import {
   TWISTS,
   dateForDay,
   dayConfigParts,
+  dayForTwist,
   goalCap,
   goalText,
   goalValue,
@@ -51,6 +52,18 @@ void test('twistForDay never repeats two days running and uses every twist', () 
     seen.add(twistForDay(d).id);
   }
   assert.equal(seen.size, TWISTS.length);
+});
+
+void test('dayForTwist finds a day on or after the start for every twist', () => {
+  for (const from of [-7, 1, 3, 10, 11, 357]) {
+    for (const t of TWISTS) {
+      const d = dayForTwist(t.id, from);
+      assert.ok(d >= from && d < from + TWISTS.length * 2, `${t.id} from ${from}`);
+      assert.equal(twistForDay(d).id, t.id);
+    }
+    assert.equal(dayForTwist(twistForDay(from).id, from), from);
+    assert.equal(dayForTwist('nope', from), from);
+  }
 });
 
 void test('twists carry the tuned params on top of the defaults', () => {
