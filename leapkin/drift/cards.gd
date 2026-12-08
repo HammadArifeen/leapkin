@@ -70,6 +70,11 @@ func _card(card: Dictionary, center: Vector2) -> NinePatchRect:
 	for line in Stage._wrap(str(card["info"]), 12):
 		p.add_child(_line(line, BROWN, y))
 		y += 11.0
+	# brawl: what the other side gets out of the deal
+	y += 3.0
+	for line in Stage._wrap(str(card.get("warn", "")), 12):
+		p.add_child(_line(line, Color("dc1f2c"), y))
+		y += 11.0
 	return p
 
 

@@ -22,7 +22,7 @@ import { liveCount, markLive } from '../core/live.ts';
 import { getPostRecord, resolvePostDay, todayPostUrl, type PostDay } from '../core/posts.ts';
 import { loadProfile, setCharacter } from '../core/profile.ts';
 import { HttpError, finishRun, parseFinish, startRun, type Viewer } from '../core/runs.ts';
-import { MAX_SHARES_PER_DAY, driftShareText, shareText } from '../core/share.ts';
+import { MAX_SHARES_PER_DAY, brawlShareText, driftShareText, shareText } from '../core/share.ts';
 import { currentStreak } from '../core/streak.ts';
 import { ghostsView, initData, leaderboardView, parseMode, parseScope } from '../core/views.ts';
 import { store } from '../posting.ts';
@@ -132,7 +132,7 @@ api.post('/share', async (c) => {
   if (!postId) throw new HttpError(400, 'No post to comment on');
   const score = Math.round(num(b.score, 0, 9999));
   const pd = await postDay(now);
-  const drift = parseMode(b.mode) === 'drift';
+  const mode = parseMode(b.mode);
   const goal = Math.min(Math.round(num(b.goal, 0, 9999)), goalCap(dayInfo(pd.postDay).twist.goal, score));
   const timeMs = Math.round(num(b.timeMs, 0, DRIFT_RUN_MS));
 
@@ -144,9 +144,16 @@ api.post('/share', async (c) => {
   const streak = currentStreak(await loadProfile(store, v.userId), pd.today);
   const username = v.username;
   const text = (asUser: boolean) =>
-    drift
-      ? driftShareText({ username, day: pd.postDay, kills: score, timeMs, streak, asUser })
-      : shareText({ username, day: pd.postDay, score, goal, streak, asUser });
+    mode === 'hop'
+      ? shareText({ username, day: pd.postDay, score, goal, streak, asUser })
+      : (mode === 'brawl' ? brawlShareText : driftShareText)({
+          username,
+          day: pd.postDay,
+          kills: score,
+          timeMs,
+          streak,
+          asUser,
+        });
   try {
     await reddit.submitComment({ id: postId, text: text(true), runAs: 'USER' });
   } catch (err) {

@@ -2,12 +2,15 @@ import {
   DRIFT_RUN_MS,
   MAX_RANKED_TRIES,
   UNLIMITED_TRIES,
+  isRunMode,
+  isTimed,
   type CharacterId,
   type FinishResponse,
   type RunConfig,
   type RunMode,
   type RunStartReason,
   type RunStartResponse,
+  type TimedMode,
 } from '../../shared/api.ts';
 import { isCharacterId, unlockedFor } from '../../shared/characters.ts';
 import { dayConfigParts, dayInfo, goalCap } from '../../shared/days.ts';
@@ -17,11 +20,10 @@ import { asRecord } from './json.ts';
 import { DAY_SECONDS, keys } from './keys.ts';
 import {
   allTimeBoard,
+  allTimeBoardFor,
   bestOf,
   dayBoard,
   dayBoardFor,
-  driftAllTimeBoard,
-  driftDayBoard,
   packDay,
   packDrift,
   packScore,
@@ -57,7 +59,7 @@ const RUN_TTL = 6 * 3600;
 const MS_PER_GEM_MIN = 400;
 /** Slack between the claimed run time and the server's start->finish time. */
 const CLOCK_SLACK_MS = 5000;
-/** A drift run can't squash more than one bug per 50 ms on average. */
+/** A drift or brawl run can't score more than one kill per 50 ms on average. */
 const MS_PER_KILL_MIN = 50;
 const MAX_TRACK_CHARS = 20_000;
 
@@ -71,7 +73,11 @@ export const hasUnlimitedTries = (username: string | null): boolean =>
 
 /** Each mode counts its own ranked tries. */
 const triesKey = (mode: RunMode, day: number, userId: string): string =>
-  mode === 'drift' ? keys.driftTries(day, userId) : keys.tries(day, userId);
+  mode === 'drift'
+    ? keys.driftTries(day, userId)
+    : mode === 'brawl'
+      ? keys.brawlTries(day, userId)
+      : keys.tries(day, userId);
 
 export const triesUsed = async (store: Store, day: number, userId: string, mode: RunMode = 'hop'): Promise<number> =>
   Number((await store.get(triesKey(mode, day, userId))) ?? '0') || 0;
@@ -95,14 +101,18 @@ const configFor = (mode: RunMode, day: number, ranked: boolean, profile: StoredP
 
 /**
  * Practice tokens are stateless, so they carry the day and the mode:
- * `p_<day>_<id>` is hop (the format from before modes) and `pd_<day>_<id>` drift.
+ * `p_<day>_<id>` is hop (the format from before modes), `pd_<day>_<id>` drift
+ * and `pb_<day>_<id>` brawl.
  */
+const PRACTICE_PREFIX: Readonly<Record<RunMode, string>> = { hop: 'p', drift: 'pd', brawl: 'pb' };
+
 export const practiceToken = (mode: RunMode, day: number): string =>
-  `${mode === 'drift' ? 'pd' : 'p'}_${day}_${randomId()}`;
+  `${PRACTICE_PREFIX[mode]}_${day}_${randomId()}`;
 
 export const parsePracticeToken = (token: string): { mode: RunMode; day: number } | null => {
-  const m = /^p(d?)_(-?\d+)_[A-Za-z0-9]+$/.exec(token);
-  return m ? { mode: m[1] ? 'drift' : 'hop', day: Number(m[2]) } : null;
+  const m = /^p([db]?)_(-?\d+)_[A-Za-z0-9]+$/.exec(token);
+  if (!m) return null;
+  return { mode: m[1] === 'd' ? 'drift' : m[1] === 'b' ? 'brawl' : 'hop', day: Number(m[2]) };
 };
 
 /** `POST /run/start`. A ranked start uses up one of the mode's tries right away. */
@@ -237,25 +247,26 @@ const unrankedResult = async (
   };
 };
 
-/** Drift practice: no board, no sticker, no stat. */
-const unrankedDriftResult = async (
+/** Drift or brawl practice: no board, no sticker, no stat. */
+const unrankedTimedResult = async (
   store: Store,
   viewer: Viewer,
   pd: PostDay,
+  mode: TimedMode,
   day: number,
   score: number
 ): Promise<FinishResponse> => {
   const profile = await loadProfile(store, viewer.userId);
   return {
-    mode: 'drift',
+    mode,
     ranked: false,
     score,
     rank: null,
     prevRank: null,
     percentile: null,
-    bestToday: await bestOf(store, driftDayBoard(day), viewer.userId),
+    bestToday: await bestOf(store, dayBoardFor(mode, day), viewer.userId),
     streak: currentStreak(profile, pd.today),
-    triesLeft: await triesLeftFor(store, viewer, pd, 'drift'),
+    triesLeft: await triesLeftFor(store, viewer, pd, mode),
     newUnlocks: [],
     goal: 0,
     newSticker: false,
@@ -266,9 +277,10 @@ const unrankedDriftResult = async (
 const checkSanity = (mode: RunMode, input: FinishInput, startedAt: number, now: Date): void => {
   const { score, timeMs, track } = input;
   if (decodeTrack(track).length === 0) throw new HttpError(422, 'Run has no track');
-  if (mode === 'drift') {
-    if (timeMs > DRIFT_RUN_MS + CLOCK_SLACK_MS) throw new HttpError(422, 'A drift run lasts 3:00 at most');
-    if (score > timeMs / MS_PER_KILL_MIN) throw new HttpError(422, 'Too many bugs for the run time');
+  if (isTimed(mode)) {
+    if (timeMs > DRIFT_RUN_MS + CLOCK_SLACK_MS) throw new HttpError(422, `A ${mode} run lasts 3:00 at most`);
+    if (score > timeMs / MS_PER_KILL_MIN)
+      throw new HttpError(422, `Too many ${mode === 'brawl' ? 'stickies' : 'bugs'} for the run time`);
   } else if (score > timeMs / MS_PER_GEM_MIN) {
     throw new HttpError(422, 'Too many gems for the run time');
   }
@@ -306,12 +318,15 @@ const submitHop = async (
   return { board, goal, newSticker, bestEver: Math.max(r.profile.bestEver, score) };
 };
 
-/** Drift: kills then the longer run, on its own boards. No ghost, stamp or sticker; bestEver stays hop's. */
-const submitDrift = async (store: Store, r: RankedRun, input: FinishInput): Promise<Board> => {
+/**
+ * Drift and brawl: kills then the longer run, on the mode's own boards. No
+ * ghost, stamp or sticker; bestEver stays hop's.
+ */
+const submitTimed = async (store: Store, mode: TimedMode, r: RankedRun, input: FinishInput): Promise<Board> => {
   const packed = packDrift(input.score, input.timeMs);
-  const board = driftDayBoard(r.day);
+  const board = dayBoardFor(mode, r.day);
   await submitToBoard(store, board, r.userId, packed, r.meta);
-  await submitToBoard(store, driftAllTimeBoard(), r.userId, packed, r.meta);
+  await submitToBoard(store, allTimeBoardFor(mode), r.userId, packed, r.meta);
   return board;
 };
 
@@ -330,7 +345,8 @@ export const finishRun = async (
   const { runToken, score } = input;
 
   const practice = parsePracticeToken(runToken);
-  if (practice?.mode === 'drift') return unrankedDriftResult(store, viewer, pd, practice.day, score);
+  if (practice && isTimed(practice.mode))
+    return unrankedTimedResult(store, viewer, pd, practice.mode, practice.day, score);
   if (practice) return unrankedResult(store, viewer, pd, practice.day, score, input.goal);
   if (!runToken.startsWith('r_')) throw new HttpError(409, 'Unknown run');
 
@@ -345,7 +361,7 @@ export const finishRun = async (
   const userId = viewer.userId;
   const day = Number(run.day);
   // Tokens from before modes have no `m`: they are hop runs.
-  const mode: RunMode = run.m === 'drift' ? 'drift' : 'hop';
+  const mode: RunMode = isRunMode(run.m) ? run.m : 'hop';
   checkSanity(mode, input, Number(run.at), now);
 
   const profile = await loadProfile(store, userId);
@@ -358,10 +374,10 @@ export const finishRun = async (
   const ranked: RankedRun = { userId, day, character, meta, profile };
 
   const prevRank = await rankOf(store, dayBoardFor(mode, day), userId);
-  const hop = mode === 'hop' ? await submitHop(store, pd, ranked, input, now) : null;
-  const board = hop ? hop.board : await submitDrift(store, ranked, input);
+  const hop = isTimed(mode) ? null : await submitHop(store, pd, ranked, input, now);
+  const board = isTimed(mode) ? await submitTimed(store, mode, ranked, input) : (hop?.board ?? dayBoard(day));
 
-  // Both modes keep the day streak going; only hop moves bestEver (and its unlocks).
+  // Every mode keeps the day streak going; only hop moves bestEver (and its unlocks).
   const next: StoredProfile = {
     ...profile,
     ...applyRankedRun(profile, day),

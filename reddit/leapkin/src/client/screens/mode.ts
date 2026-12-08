@@ -1,16 +1,16 @@
 // SWITCH MODE on the start screen. The title plays a little sticker gag: the
 // logo squashes and wobbles, the current mode's word peels off the logo and
 // flies away, and the new word slaps down with a puff. The page swaps its
-// text and accent (body.drift) mid-peel.
+// text and accent (body.drift or body.brawl) mid-peel.
 
 import type { RunMode } from '../../shared/api';
 import { puff } from '../fx';
-import { MODE_WORD, otherMode, swapIcon } from '../modes';
+import { MODE_WORD, nextMode, setModeClass, swapIcon, timedLook } from '../modes';
 import { sfx } from '../sfx';
 import { $, pressable } from '../ui';
 
 /** Resting tilt of each word sticker, in degrees (matches style.css). */
-const TILT: Readonly<Record<RunMode, number>> = { hop: -4, drift: 4 };
+const TILT: Readonly<Record<RunMode, number>> = { hop: -4, drift: 4, brawl: -3 };
 const PEEL_MS = 380;
 const SLAP_DELAY_MS = 150;
 const SLAP_MS = 380;
@@ -24,13 +24,13 @@ const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion:
 function setWord(mode: RunMode): void {
   const word = $('mode-word');
   $('mode-word-text').textContent = MODE_WORD[mode];
-  word.classList.toggle('drift', mode === 'drift');
-  $('mode-btn').setAttribute('aria-label', `Switch to ${MODE_WORD[otherMode(mode)].toLowerCase()} mode`);
+  setModeClass(word, mode);
+  $('mode-btn').setAttribute('aria-label', `Switch to ${MODE_WORD[nextMode(mode)].toLowerCase()} mode`);
 }
 
 /** The page accent and the title word, without animation (boot, reduced motion). */
 export function setModeLook(mode: RunMode): void {
-  document.body.classList.toggle('drift', mode === 'drift');
+  setModeClass(document.body, mode);
   setWord(mode);
 }
 
@@ -90,7 +90,7 @@ function slapDown(word: HTMLElement, to: RunMode): Animation {
   window.setTimeout(() => {
     sfx.slap();
     const r = word.getBoundingClientRect();
-    puff(r.left + r.width / 2, r.bottom - 6, r.width, to === 'drift' ? ['#ffffff', '#7ef0b0', '#d8ffe9'] : undefined);
+    puff(r.left + r.width / 2, r.bottom - 6, r.width, timedLook(to)?.puff);
   }, SLAP_DELAY_MS + SLAP_MS * 0.5);
   return word.animate(
     [
@@ -123,7 +123,7 @@ export async function playModeSwitch(from: RunMode, to: RunMode, swap: () => voi
   setWord(to);
   const slap = slapDown(word, to);
   window.setTimeout(() => {
-    document.body.classList.toggle('drift', to === 'drift');
+    setModeClass(document.body, to);
     swap();
   }, SWAP_AT_MS);
   await slap.finished.catch(() => undefined);

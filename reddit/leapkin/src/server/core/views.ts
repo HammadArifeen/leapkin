@@ -5,10 +5,12 @@ import type {
   LeaderboardScope,
   ModeInit,
   RunMode,
+  TimedMode,
 } from '../../shared/api.ts';
+import { isRunMode } from '../../shared/api.ts';
 import { dayInfo } from '../../shared/days.ts';
 import { getStamps, pickGhosts } from './ghosts.ts';
-import { allTimeBoardFor, bestOf, dayBoard, dayBoardFor, driftDayBoard, entryFor, topEntries } from './leaderboard.ts';
+import { allTimeBoardFor, bestOf, dayBoard, dayBoardFor, entryFor, topEntries } from './leaderboard.ts';
 import { liveCount } from './live.ts';
 import type { PostDay } from './posts.ts';
 import { loadProfile, toProfile } from './profile.ts';
@@ -19,11 +21,11 @@ import { currentStreak } from './streak.ts';
 
 export const LEADERBOARD_SIZE = 10;
 
-/** Drift's tries, best and top 3 for the post's day. */
-const driftInit = async (store: Store, viewer: Viewer, pd: PostDay): Promise<ModeInit> => {
-  const board = driftDayBoard(pd.postDay);
+/** Drift's or brawl's tries, best and top 3 for the post's day. */
+const timedInit = async (store: Store, viewer: Viewer, pd: PostDay, mode: TimedMode): Promise<ModeInit> => {
+  const board = dayBoardFor(mode, pd.postDay);
   const [triesLeft, bestToday, top3] = await Promise.all([
-    triesLeftFor(store, viewer, pd, 'drift'),
+    triesLeftFor(store, viewer, pd, mode),
     bestOf(store, board, viewer.userId),
     topEntries(store, board, 3),
   ]);
@@ -39,7 +41,7 @@ export const initData = async (
   now: Date
 ): Promise<InitResponse> => {
   const board = dayBoard(pd.postDay);
-  const [profile, triesLeft, bestToday, top3, live, playedToday, stickers, drift] = await Promise.all([
+  const [profile, triesLeft, bestToday, top3, live, playedToday, stickers, drift, brawl] = await Promise.all([
     loadProfile(store, viewer.userId),
     triesLeftFor(store, viewer, pd),
     bestOf(store, board, viewer.userId),
@@ -47,7 +49,8 @@ export const initData = async (
     liveCount(store, pd.postDay, now.getTime()),
     store.zCard(board.board),
     loadStickers(store, viewer.userId),
-    driftInit(store, viewer, pd),
+    timedInit(store, viewer, pd, 'drift'),
+    timedInit(store, viewer, pd, 'brawl'),
   ]);
   return {
     username: viewer.username,
@@ -65,15 +68,16 @@ export const initData = async (
     playedToday,
     stickers,
     drift,
+    brawl,
   };
 };
 
 export const parseScope = (raw: string | undefined): LeaderboardScope => (raw === 'all' ? 'all' : 'today');
 
-/** Anything but `'drift'` (including nothing) is hop, as before modes. */
-export const parseMode = (raw: unknown): RunMode => (raw === 'drift' ? 'drift' : 'hop');
+/** Anything but `'drift'` or `'brawl'` (including nothing) is hop, as before modes. */
+export const parseMode = (raw: unknown): RunMode => (isRunMode(raw) ? raw : 'hop');
 
-/** `GET /leaderboard?scope=today|all&mode=hop|drift`: top 10 plus the viewer's own row. */
+/** `GET /leaderboard?scope=today|all&mode=hop|drift|brawl`: top 10 plus the viewer's own row. */
 export const leaderboardView = async (
   store: Store,
   viewer: Viewer,

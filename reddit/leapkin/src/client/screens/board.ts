@@ -1,12 +1,12 @@
 // Today / All-time leaderboard (used on the result card and in the sheet),
-// for either mode: hop ranks the day's stat (today) or gems (all-time); drift
-// ranks bugs squashed, then the longer run.
+// for any mode: hop ranks the day's stat (today) or gems (all-time); drift
+// ranks bugs squashed, then the longer run; brawl the same with stickies.
 
 import type { Goal, LeaderboardEntry, LeaderboardResponse, LeaderboardScope, RunMode } from '../../shared/api';
 import { DRIFT_RUN_MS } from '../../shared/api';
 import { goalValue } from '../../shared/days';
 import { api } from '../api';
-import { bugIcon } from '../modes';
+import { timedLook, type TimedLook } from '../modes';
 import { sfx } from '../sfx';
 import { charIcon } from '../sprites';
 import { twistIcon } from '../stickers';
@@ -44,8 +44,14 @@ async function load(scope: LeaderboardScope, mode: RunMode): Promise<Leaderboard
   return data;
 }
 
-/** Drift rows: bugs on the right, how long the car lasted underneath the name. */
-function driftRow(li: HTMLLIElement, e: LeaderboardEntry, scope: LeaderboardScope, me: boolean): HTMLLIElement {
+/** Drift and brawl rows: the score on the right, how long the run lasted underneath the name. */
+function timedRow(
+  li: HTMLLIElement,
+  e: LeaderboardEntry,
+  scope: LeaderboardScope,
+  me: boolean,
+  look: TimedLook
+): HTMLLIElement {
   const who = el('div', 'who');
   who.appendChild(el('span', 'name', e.username));
   const lasted = e.timeMs >= DRIFT_RUN_MS ? `SURVIVED ${fmtClock(DRIFT_RUN_MS)}` : `LASTED ${fmtClock(e.timeMs)}`;
@@ -53,7 +59,7 @@ function driftRow(li: HTMLLIElement, e: LeaderboardEntry, scope: LeaderboardScop
   who.appendChild(el('span', 'meta', me ? `YOU • ${meta}` : meta));
   li.appendChild(who);
   const val = el('span', 'gems stat');
-  val.append(bugIcon(2), el('span', '', String(e.score)));
+  val.append(look.scoreIcon(2), el('span', '', String(e.score)));
   li.appendChild(val);
   return li;
 }
@@ -71,7 +77,8 @@ function row(e: LeaderboardEntry, scope: LeaderboardScope, me: boolean, mode: Ru
     img.addEventListener('error', () => img.remove());
     li.appendChild(img);
   }
-  if (mode === 'drift') return driftRow(li, e, scope, me);
+  const look = timedLook(mode);
+  if (look) return timedRow(li, e, scope, me, look);
   const who = el('div', 'who');
   who.appendChild(el('span', 'name', e.username));
   const byGoal = scope === 'today' && goal !== null;
@@ -110,9 +117,12 @@ function stateNote(list: HTMLElement, text: string, spin = false): void {
 /** What the open tab ranks, as the list's first line. */
 function keyLine(scope: LeaderboardScope, mode: RunMode): HTMLLIElement {
   const li = el('li', 'key');
-  if (mode === 'drift') {
-    li.appendChild(bugIcon(2));
-    li.appendChild(el('span', '', scope === 'today' ? 'RANKED BY BUGS, THEN LONGEST RUN' : 'RANKED BY BUGS, BEST RUN EVER'));
+  const look = timedLook(mode);
+  if (look) {
+    li.appendChild(look.scoreIcon(2));
+    li.appendChild(
+      el('span', '', `RANKED BY ${look.things}, ${scope === 'today' ? 'THEN LONGEST RUN' : 'BEST RUN EVER'}`)
+    );
   } else if (scope === 'today' && goal) {
     li.appendChild(twistIcon(twistId));
     li.appendChild(el('span', '', `RANKED BY ${goal.name.toUpperCase()}`));
@@ -132,7 +142,8 @@ export function mountBoard(
   container.replaceChildren();
   const tabs = el('div', 'tabs');
   const tabToday = el('button', 'stk yellow on');
-  if (mode === 'drift') tabToday.appendChild(bugIcon(2));
+  const look = timedLook(mode);
+  if (look) tabToday.appendChild(look.scoreIcon(2));
   else if (goal) tabToday.appendChild(twistIcon(twistId));
   tabToday.appendChild(document.createTextNode('TODAY'));
   const tabAll = el('button', 'stk paper', 'ALL-TIME');
@@ -142,7 +153,7 @@ export function mountBoard(
 
   let scope: LeaderboardScope = initial;
   let token = 0;
-  const drift = mode === 'drift';
+  const runs = look ? look.runs : 'HOPS';
 
   const paint = (): void => {
     tabToday.className = `stk ${scope === 'today' ? 'yellow on' : 'paper'}`;
@@ -153,17 +164,16 @@ export function mountBoard(
     const mine = ++token;
     paint();
     if (offline) {
-      stateNote(list, `THE BOARD IS OFFLINE RIGHT NOW. YOUR ${drift ? 'DRIFTS' : 'HOPS'} STILL COUNT FOR BRAGGING.`);
+      stateNote(list, `THE BOARD IS OFFLINE RIGHT NOW. YOUR ${runs} STILL COUNT FOR BRAGGING.`);
       return;
     }
-    if (!cache.has(`${mode}:${scope}`)) stateNote(list, drift ? 'FETCHING DRIFTERS' : 'FETCHING HOPPERS', true);
+    if (!cache.has(`${mode}:${scope}`)) stateNote(list, `FETCHING ${look ? look.players : 'HOPPERS'}`, true);
     try {
       const data = await load(scope, mode);
       if (mine !== token) return;
       list.replaceChildren(keyLine(scope, mode));
       if (data.top.length === 0) {
-        const what = drift ? 'DRIFTS' : 'HOPS';
-        stateNote(list, scope === 'today' ? `NO ${what} YET TODAY. BE THE FIRST!` : `NO ${what} YET. BE THE FIRST!`);
+        stateNote(list, scope === 'today' ? `NO ${runs} YET TODAY. BE THE FIRST!` : `NO ${runs} YET. BE THE FIRST!`);
         return;
       }
       for (const e of data.top) list.appendChild(row(e, scope, e.username === myName, mode));

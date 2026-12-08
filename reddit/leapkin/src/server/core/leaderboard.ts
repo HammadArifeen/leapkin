@@ -57,7 +57,7 @@ export type BoardMeta = {
 
 /**
  * How a board's scores are packed: `'goal'` = `packDay` (hop day boards),
- * `'gems'` = `packScore` (hop all-time), `'drift'` = `packDrift` (both drift boards).
+ * `'gems'` = `packScore` (hop all-time), `'drift'` = `packDrift` (the drift and brawl boards).
  */
 export type BoardPacking = 'goal' | 'gems' | 'drift';
 
@@ -91,11 +91,26 @@ export const driftAllTimeBoard = (): Board => ({
   packing: 'drift',
 });
 
+export const brawlDayBoard = (day: number): Board => ({
+  board: keys.brawlDayBoard(day),
+  meta: keys.brawlDayMeta(day),
+  withDay: false,
+  packing: 'drift',
+});
+
+export const brawlAllTimeBoard = (): Board => ({
+  board: keys.brawlAllBoard(),
+  meta: keys.brawlAllMeta(),
+  withDay: true,
+  packing: 'drift',
+});
+
 /** The day board a mode's runs rank on. */
 export const dayBoardFor = (mode: RunMode, day: number): Board =>
-  mode === 'drift' ? driftDayBoard(day) : dayBoard(day);
+  mode === 'drift' ? driftDayBoard(day) : mode === 'brawl' ? brawlDayBoard(day) : dayBoard(day);
 
-export const allTimeBoardFor = (mode: RunMode): Board => (mode === 'drift' ? driftAllTimeBoard() : allTimeBoard());
+export const allTimeBoardFor = (mode: RunMode): Board =>
+  mode === 'drift' ? driftAllTimeBoard() : mode === 'brawl' ? brawlAllTimeBoard() : allTimeBoard();
 
 const unpackFor = (b: Board, packed: number): RunResult =>
   b.packing === 'goal' ? unpackDay(packed) : b.packing === 'drift' ? unpackDrift(packed) : unpackScore(packed);

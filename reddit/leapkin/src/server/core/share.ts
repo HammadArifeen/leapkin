@@ -28,19 +28,28 @@ export const shareText = (opts: {
   return `${who} hopped **${gems}** and got **${stat}** on Leapkin #${day} (${where}).${streakLine} Can you beat it?`;
 };
 
-/** Drift's result line: bugs squashed and how long the car lasted. */
-export const driftShareText = (opts: {
+type TimedShare = {
   username: string;
   day: number;
   kills: number;
   timeMs: number;
   streak: number;
   asUser: boolean;
-}): string => {
-  const { username, day, kills, timeMs, streak, asUser } = opts;
-  const bugs = `${kills} bug${kills === 1 ? '' : 's'}`;
+};
+
+/** `did` is what the player did, e.g. `squashed **34 bugs** in Leapkin Drift`. */
+const timedShareText = (opts: TimedShare, did: string): string => {
+  const { username, day, timeMs, streak, asUser } = opts;
   const time = timeMs >= DRIFT_RUN_MS ? `survived all ${clockText(DRIFT_RUN_MS)}!` : clockText(timeMs);
   const streakLine = streak >= 2 ? ` ${streak}-day streak!` : '';
   const who = asUser ? 'I' : `u/${username}`;
-  return `${who} squashed **${bugs}** in Leapkin Drift (${time}) on Leapkin #${day}.${streakLine} Can you beat it?`;
+  return `${who} ${did} (${time}) on Leapkin #${day}.${streakLine} Can you beat it?`;
 };
+
+/** Drift's result line: bugs squashed and how long the car lasted. */
+export const driftShareText = (opts: TimedShare): string =>
+  timedShareText(opts, `squashed **${opts.kills} bug${opts.kills === 1 ? '' : 's'}** in Leapkin Drift`);
+
+/** Brawl's result line: stickies peeled and how long the critter lasted. */
+export const brawlShareText = (opts: TimedShare): string =>
+  timedShareText(opts, `peeled **${opts.kills} ${opts.kills === 1 ? 'sticky' : 'stickies'}** in Leapkin Brawl`);

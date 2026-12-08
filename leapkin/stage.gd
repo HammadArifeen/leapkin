@@ -18,8 +18,10 @@ const MAP_NAMES := {
 	"graph": "GRAPH PAPER", "kraft": "KRAFT BOX", "desk": "WOOD DESK",
 	"chalk": "CHALKBOARD", "blueprint": "BLUEPRINT", "sketch": "SKETCHBOOK",
 	"picnic": "PICNIC CLOTH", "treasure": "TREASURE MAP", "music": "SHEET MUSIC",
+	"boardgame": "BOARD GAME", "comic": "COMIC PAGE", "jigsaw": "JIGSAW",
 	"nightmat": "NIGHT MAT", "slate": "SLATE", "mousepad": "MOUSE PAD", "griptape": "GRIP TAPE",
 	"vinyl": "RECORD", "denim": "DENIM CASE", "starmap": "STAR CHART",
+	"circuit": "CIRCUIT BOARD", "arcade": "ARCADE CARPET", "playmat": "PLAY MAT",
 }
 const MAP_DECOR := {
 	"mat": ["washi", "paperclip", "eraser", "star", "pencil"],
@@ -41,6 +43,12 @@ const MAP_DECOR := {
 	"vinyl": ["star", "washi", "smiley", "button", "coffee"],
 	"denim": ["button", "paperclip", "washi", "heart", "pencil"],
 	"starmap": ["star", "smiley", "note", "eraser", "washi"],
+	"boardgame": ["button", "star", "smiley", "heart", "pencil"],
+	"comic": ["pencil", "eraser", "star", "washi", "smiley"],
+	"jigsaw": ["button", "coffee", "heart", "paperclip", "note"],
+	"circuit": ["paperclip", "note", "button", "pencil", "eraser"],
+	"arcade": ["star", "smiley", "button", "heart", "washi"],
+	"playmat": ["button", "star", "eraser", "smiley", "paperclip"],
 }
 
 var map_id := "mat"
@@ -95,6 +103,10 @@ func _build_world() -> void:
 	add_child(arena)
 
 	_scatter_decor()
+	# a little life round the desk: dust, an ant, a paper plane
+	var amb = preload("res://leapkin/ambient.gd").new()
+	add_child(amb)
+	amb.setup(map_id, Leapkin.DRIFT_MAPS.has(map_id))
 
 	var mask := Mask.new()
 	mask.tex = board_tex

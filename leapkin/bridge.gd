@@ -11,13 +11,16 @@ const DEFAULT_TWIST := {
 	"magnet": 0.0, "grip": 1.0, "wind": 0.0, "size": 1.0, "paint": 0, "bounce": 0,
 }
 const CHARACTERS := ["leapkin", "puff", "volt", "mochi", "duke", "ember"]
-# Game modes: hop (dodge-and-grab) and drift (a drift shooter). The page picks one; each has its own scene, tries and boards.
-const SCENES := {"hop": "res://game/Level.tscn", "drift": "res://leapkin/drift/Drift.tscn"}
+# Game modes: hop (dodge-and-grab), drift (a drift shooter) and brawl (an arena brawl). The page picks one; each has its own scene, tries and boards.
+const SCENES := {"hop": "res://game/Level.tscn", "drift": "res://leapkin/drift/Drift.tscn",
+	"brawl": "res://leapkin/brawl/Brawl.tscn"}
 const MAPS := ["mat", "notebook", "cork", "graph", "kraft", "desk", "chalk", "blueprint", "sketch",
-	"picnic", "treasure", "music"]
-const DRIFT_MAPS := ["nightmat", "slate", "mousepad", "griptape", "vinyl", "denim", "starmap"]   # dark tracks, for contrast
+	"picnic", "treasure", "music", "boardgame", "comic", "jigsaw"]
+const DRIFT_MAPS := ["nightmat", "slate", "mousepad", "griptape", "vinyl", "denim", "starmap",
+	"circuit", "arcade", "playmat"]   # dark tracks, for contrast
 # Each mode's loop (tools/music.py), kept well under the sound effects.
-const MUSIC := {"hop": preload("res://leapkin/music/hop.ogg"), "drift": preload("res://leapkin/music/drift.ogg")}
+const MUSIC := {"hop": preload("res://leapkin/music/hop.ogg"), "drift": preload("res://leapkin/music/drift.ogg"),
+	"brawl": preload("res://leapkin/music/drift.ogg")}
 const MUSIC_DB := -9.0
 # Paint Day trail colour per character (Mochi is near-white, so lavender).
 const PAINT := {

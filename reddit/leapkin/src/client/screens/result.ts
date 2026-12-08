@@ -1,14 +1,15 @@
 // The result card: score bounce, rank and movement, percentile, best today,
 // streak, unlocks, the next-hazard teaser, Today/All-time boards, Share and
 // Try again / Practice. Drift runs show bugs squashed and how long the car
-// lasted instead of gems and the quest, with no sticker or hazard teaser.
+// lasted instead of gems and the quest, with no sticker or hazard teaser;
+// brawl runs the same with stickies peeled.
 
 import type { CharacterId, FinishResponse, Goal, RunMode, RunResult } from '../../shared/api';
-import { DRIFT_RUN_MS, nextHazard, UNLIMITED_TRIES } from '../../shared/api';
+import { DRIFT_RUN_MS, isTimed, nextHazard, UNLIMITED_TRIES } from '../../shared/api';
 import { goalText, goalValue } from '../../shared/days';
 import { charInfo, confettiColors } from '../chars';
 import { confetti } from '../fx';
-import { MODE_WORD, bugIcon, carIcon, homeIcon } from '../modes';
+import { MODE_WORD, homeIcon, setModeClass, timedLook } from '../modes';
 import { sfx } from '../sfx';
 import { Sprite } from '../sprites';
 import { stickerEl, twistIcon } from '../stickers';
@@ -20,7 +21,7 @@ export type ResultKind = 'ranked' | 'practice' | 'offline' | 'unsubmitted' | 'sa
 export type ResultView = {
   kind: ResultKind;
   mode: RunMode;
-  /** Gems (hop) or bugs squashed (drift). */
+  /** Gems (hop), bugs squashed (drift) or stickies peeled (brawl). */
   score: number;
   timeMs: number;
   day: number;
@@ -43,7 +44,7 @@ export type ResultView = {
   newSticker: boolean;
   /** Stickers in the book, counting a new one. */
   stickerCount: number;
-  /** Drift: the car lasted the whole 3:00. */
+  /** Drift and brawl: the run lasted the whole 3:00. */
   survived: boolean;
 };
 
@@ -128,10 +129,10 @@ function paintChips(v: ResultView): void {
     chips.push(chip('yellow', 'RANKED', 'SAVED', chips.length));
   }
   if (v.bestToday && v.kind !== 'offline') {
-    const best =
-      v.mode === 'drift'
-        ? [bugIcon(2), el('span', '', String(v.bestToday.score))]
-        : [twistIcon(v.twistId), el('span', '', goalValue(v.goalDef, v.bestToday.goal ?? 0))];
+    const look = timedLook(v.mode);
+    const best = look
+      ? [look.scoreIcon(2), el('span', '', String(v.bestToday.score))]
+      : [twistIcon(v.twistId), el('span', '', goalValue(v.goalDef, v.bestToday.goal ?? 0))];
     chips.push(chip('white', 'BEST', best, chips.length));
   }
   if (v.loggedIn && v.kind !== 'offline') {
@@ -141,14 +142,14 @@ function paintChips(v: ResultView): void {
   box.append(...chips);
 }
 
-/** The day's stat under the gem count (what today's board ranks); for drift, how long the car lasted. */
+/** The day's stat under the gem count (what today's board ranks); for drift and brawl, how long the run lasted. */
 function paintGoal(v: ResultView): void {
   const box = $('res-goal');
-  const drift = v.mode === 'drift';
-  box.classList.toggle('drift', drift);
-  if (drift) {
+  const look = timedLook(v.mode);
+  setModeClass(box, v.mode);
+  if (look) {
     const lasted = v.survived ? `${fmtClock(DRIFT_RUN_MS)}!` : fmtClock(v.timeMs);
-    box.replaceChildren(carIcon(2), el('span', 'label', v.survived ? 'SURVIVED' : 'LASTED'), el('span', 'v', lasted));
+    box.replaceChildren(look.cardIcon(2), el('span', 'label', v.survived ? 'SURVIVED' : 'LASTED'), el('span', 'v', lasted));
   } else {
     box.replaceChildren(twistIcon(v.twistId), el('span', 'label', 'BOARD'), el('span', 'v', goalText(v.goalDef, v.goal)));
   }
@@ -158,7 +159,7 @@ function paintGoal(v: ResultView): void {
 
 function paintSticker(v: ResultView): void {
   const box = $('res-sticker');
-  box.hidden = !v.newSticker || v.mode === 'drift';
+  box.hidden = !v.newSticker || isTimed(v.mode);
   if (box.hidden) return;
   box.replaceChildren();
   box.appendChild(stickerEl(v.day, { day: v.day, gems: v.score, goal: v.goal }, 'small'));
@@ -294,8 +295,8 @@ function hazardSprite(name: string): HTMLElement {
 function paintTeaser(score: number, mode: RunMode): void {
   const box = $('res-teaser');
   box.replaceChildren();
-  // Hazards are hop's; drift has nothing to tease.
-  box.hidden = mode === 'drift';
+  // Hazards are hop's; drift and brawl have nothing to tease.
+  box.hidden = isTimed(mode);
   if (box.hidden) return;
   const next = nextHazard(score);
   const txt = el('div', 'txt');
@@ -337,10 +338,11 @@ function paintActions(v: ResultView): void {
   $('res-login').hidden = v.loggedIn || v.kind === 'offline';
   const icon = $('char-btn-icon');
   if (icon.childElementCount === 0) icon.appendChild(homeIcon(2));
-  if (v.mode === 'drift') {
+  if (isTimed(v.mode)) {
+    const word = MODE_WORD[v.mode];
     $('res-follow').textContent = v.subreddit
-      ? `FOLLOW R/${v.subreddit.toUpperCase()} FOR TOMORROW'S DRIFT`
-      : 'NEW DRIFT TRIES EVERY DAY AT 00:00 UTC';
+      ? `FOLLOW R/${v.subreddit.toUpperCase()} FOR TOMORROW'S ${word}`
+      : `NEW ${word} TRIES EVERY DAY AT 00:00 UTC`;
     return;
   }
   $('res-follow').textContent = v.subreddit
@@ -351,20 +353,23 @@ function paintActions(v: ResultView): void {
 /** The head tag, e.g. `DAILY #3 • RANKED` or `DRIFT #3 • PRACTICE`. */
 function kindTag(v: ResultView): string {
   const ranked = v.kind === 'ranked' || v.kind === 'saved' || v.kind === 'unsubmitted';
-  const what = v.mode === 'drift' ? MODE_WORD.drift : 'DAILY';
-  if (v.kind === 'offline') return v.mode === 'drift' ? 'OFFLINE DRIFT' : 'OFFLINE ROUND';
+  const what = isTimed(v.mode) ? MODE_WORD[v.mode] : 'DAILY';
+  if (v.kind === 'offline') return isTimed(v.mode) ? `OFFLINE ${MODE_WORD[v.mode]}` : 'OFFLINE ROUND';
   return `${what} #${v.day} • ${ranked ? 'RANKED' : 'PRACTICE'}`;
 }
 
-/** The big number's icon (spinning gem, or a bug) and the line under it. */
+/** The big number's icon (spinning gem, a bug or a sticky) and the line under it. */
 function paintScoreHead(v: ResultView): void {
-  const drift = v.mode === 'drift';
-  $('res-gem').hidden = drift;
+  const look = timedLook(v.mode);
+  $('res-gem').hidden = look !== null;
   const bug = $('res-bug');
-  bug.hidden = !drift;
-  if (drift && bug.childElementCount === 0) bug.appendChild(bugIcon(5));
-  $('res-score-label').textContent = drift
-    ? `${v.score === 1 ? 'BUG' : 'BUGS'} SQUASHED`
+  bug.hidden = !look;
+  if (look && bug.dataset.mode !== v.mode) {
+    bug.replaceChildren(look.scoreIcon(5));
+    bug.dataset.mode = v.mode;
+  }
+  $('res-score-label').textContent = look
+    ? `${v.score === 1 ? look.thing : look.things} ${look.did}`
     : `${v.score === 1 ? 'GEM' : 'GEMS'} IN ${fmtTime(v.timeMs)}`;
 }
 
@@ -418,12 +423,13 @@ export async function showResult(v: ResultView): Promise<void> {
   if (v.score > 0) confetti(r.left + r.width / 2, r.top + r.height / 2, confettiColors(v.character), Math.min(90, 24 + v.score * 2), 1);
   await wait(160);
   await slap($('res-goal'));
-  if (v.goal > 0 || (v.mode === 'drift' && v.survived)) sfx.score();
-  if (v.mode === 'drift' && v.survived) {
+  const look = timedLook(v.mode);
+  if (v.goal > 0 || (look && v.survived)) sfx.score();
+  if (look && v.survived) {
     const gr = $('res-goal').getBoundingClientRect();
-    confetti(gr.left + gr.width / 2, gr.top + gr.height / 2, ['#7ef0b0', '#ffffff', '#ffc93c', '#1f6f66'], 60, 1);
+    confetti(gr.left + gr.width / 2, gr.top + gr.height / 2, look.confetti, 60, 1);
   }
-  if (v.newSticker && v.mode !== 'drift') {
+  if (v.newSticker && !look) {
     await wait(350);
     const box = $('res-sticker');
     await slap(box);

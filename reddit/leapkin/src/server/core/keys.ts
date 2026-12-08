@@ -6,6 +6,8 @@ export const keys = {
   tries: (day: number, userId: string) => `tries:${day}:${userId}`,
   /** string counter: ranked drift starts on a day */
   driftTries: (day: number, userId: string) => `tries:drift:${day}:${userId}`,
+  /** string counter: ranked brawl starts on a day */
+  brawlTries: (day: number, userId: string) => `tries:brawl:${day}:${userId}`,
   /** zset userId -> packed score (best run of the day) */
   dayBoard: (day: number) => `lb:day:${day}`,
   /** hash userId -> JSON BoardMeta */
@@ -18,6 +20,11 @@ export const keys = {
   driftDayMeta: (day: number) => `lbm:drift:day:${day}`,
   driftAllBoard: () => 'lb:drift:all',
   driftAllMeta: () => 'lbm:drift:all',
+  /** Brawl boards: the same shape and packing as drift's */
+  brawlDayBoard: (day: number) => `lb:brawl:day:${day}`,
+  brawlDayMeta: (day: number) => `lbm:brawl:day:${day}`,
+  brawlAllBoard: () => 'lb:brawl:all',
+  brawlAllMeta: () => 'lbm:brawl:all',
   /** hash: character, bestEver, streak, longestStreak, lastDay */
   user: (userId: string) => `user:${userId}`,
   /** hash userId -> JSON StoredGhost (best run of the day, with track) */

@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://framework/node_modules/main_camera/MainCamera.tscn" type="PackedScene" id=1]
+[ext_resource path="res://leapkin/brawl/brawl.gd" type="Script" id=2]
+
+[node name="Brawl" type="Node2D"]
+script = ExtResource( 2 )
+
+[node name="MainCamera" parent="." instance=ExtResource( 1 )]
+background_clear_color = Color( 0.952941, 0.901961, 0.811765, 1 )
+noise_rate = 1000.0

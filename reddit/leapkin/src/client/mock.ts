@@ -1,10 +1,10 @@
 // In-memory stand-in for the server, used with `?mock=1` for local testing.
-// Both modes work end to end: hop and drift each have their own tries, boards
-// and best, and tokens carry their mode like the server's.
+// Every mode works end to end: hop, drift and brawl each have their own tries,
+// boards and best, and tokens carry their mode like the server's.
 //
 // Extra URL switches: `anon=1` (logged out), `past=1` (an old daily post),
 // `tries=N` (or `tries=inf` for the developer's unlimited tries; applies to
-// both modes), `empty=1` (nobody has played yet), `offline=1` (init fails, so
+// every mode), `empty=1` (nobody has played yet), `offline=1` (init fails, so
 // the page falls back to offline mode), `slow=1` (responses take 1.5 s).
 
 import type {
@@ -13,13 +13,15 @@ import type {
   GhostTrack,
   InitResponse,
   LeaderboardEntry,
+  ModeInit,
   Profile,
   RunConfig,
   RunMode,
   RunResult,
   StickerEntry,
+  TimedMode,
 } from '../shared/api';
-import { MAX_RANKED_TRIES, UNLIMITED_TRIES } from '../shared/api';
+import { MAX_RANKED_TRIES, UNLIMITED_TRIES, isTimed } from '../shared/api';
 import { unlockedFor } from '../shared/characters';
 import { dayConfigParts, dayInfo, dayNumberFor, goalCap } from '../shared/days';
 import { encodeTrack, type TrackSample } from '../shared/track';
@@ -100,24 +102,39 @@ const DRIFTERS: [string, number, number, CharacterId][] = [
   ['quiet_quokka', 61, 31_900, 'leapkin'],
 ];
 
-const driftBoard: BoardRow[] = empty
-  ? []
-  : DRIFTERS.map(([username, score, timeMs, character]) => ({ username, score, timeMs, character, day: postDay, goal: 0 }));
+// Brawlers: stickies peeled and how long they lasted (3:00 = survived).
+const BRAWLERS: [string, number, number, CharacterId][] = [
+  ['peel_me_maybe', 118, 180_000, 'ember'],
+  ['note_ninja', 104, 171_400, 'volt'],
+  ['sticky_fingers', 87, 152_900, 'puff'],
+  ['paper_pat', 73, 131_200, 'mochi'],
+  ['gemgoblin', 66, 118_600, 'puff'],
+  ['desk_duke', 52, 97_300, 'duke'],
+  ['quiet_quokka', 41, 81_000, 'leapkin'],
+  ['unstuck_chuck', 33, 64_500, 'leapkin'],
+];
 
-const driftAllTime: BoardRow[] = empty
-  ? []
-  : DRIFTERS.slice(0, 8).map(([username, score, timeMs, character], i) => ({
-      username,
-      score: score + 9 - i,
-      timeMs: Math.min(180_000, timeMs + 12_000),
-      character,
-      day: Math.max(1, today - (i % 2)),
-      goal: 0,
-    }));
+/** A timed mode's day board, and an all-time board a little ahead of it. */
+const timedBoards = (names: [string, number, number, CharacterId][]): { today: BoardRow[]; all: BoardRow[] } => ({
+  today: empty
+    ? []
+    : names.map(([username, score, timeMs, character]) => ({ username, score, timeMs, character, day: postDay, goal: 0 })),
+  all: empty
+    ? []
+    : names.slice(0, 8).map(([username, score, timeMs, character], i) => ({
+        username,
+        score: score + 9 - i,
+        timeMs: Math.min(180_000, timeMs + 12_000),
+        character,
+        day: Math.max(1, today - (i % 2)),
+        goal: 0,
+      })),
+});
 
 const boards: Record<RunMode, { today: BoardRow[]; all: BoardRow[] }> = {
   hop: { today: board, all: allTime },
-  drift: { today: driftBoard, all: driftAllTime },
+  drift: timedBoards(DRIFTERS),
+  brawl: timedBoards(BRAWLERS),
 };
 
 type MockState = {
@@ -133,9 +150,9 @@ type MockState = {
 const firstTries = anon || past ? 0 : startTries;
 
 const state: MockState = {
-  triesLeft: { hop: firstTries, drift: firstTries },
+  triesLeft: { hop: firstTries, drift: firstTries, brawl: firstTries },
   streak: anon ? 0 : 2,
-  bestToday: { hop: null, drift: null },
+  bestToday: { hop: null, drift: null, brawl: null },
   profile: { character: 'leapkin', unlocked: unlockedFor(18, 2), bestEver: 18, longestStreak: 2 },
   tokens: new Map(),
   ranStreakToday: false,
@@ -151,14 +168,14 @@ function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
-/** Hop: today's board ranks the day's stat first; all-time ranks gems. Drift: bugs, then the longer run. */
+/** Hop: today's board ranks the day's stat first; all-time ranks gems. Drift and brawl: the score, then the longer run. */
 function sorted(rows: BoardRow[], byGoal: boolean, mode: RunMode = 'hop'): BoardRow[] {
-  if (mode === 'drift') return [...rows].sort((a, b) => b.score - a.score || b.timeMs - a.timeMs);
+  if (isTimed(mode)) return [...rows].sort((a, b) => b.score - a.score || b.timeMs - a.timeMs);
   return [...rows].sort((a, b) => (byGoal ? b.goal - a.goal : 0) || b.score - a.score || a.timeMs - b.timeMs);
 }
 
 function better(a: RunResult, b: RunResult, mode: RunMode = 'hop'): boolean {
-  if (mode === 'drift') return a.score !== b.score ? a.score > b.score : a.timeMs > b.timeMs;
+  if (isTimed(mode)) return a.score !== b.score ? a.score > b.score : a.timeMs > b.timeMs;
   const ga = a.goal ?? 0;
   const gb = b.goal ?? 0;
   return ga !== gb ? ga > gb : a.score !== b.score ? a.score > b.score : a.timeMs < b.timeMs;
@@ -214,12 +231,14 @@ export const mockApi: Api = {
       throw new ApiFailure(0, 'offline');
     }
     const rows = entries(board, false);
+    const timedInit = (mode: TimedMode): ModeInit => ({
+      triesLeft: state.triesLeft[mode],
+      bestToday: state.bestToday[mode],
+      top3: entries(boards[mode].today, false, mode).slice(0, 3),
+    });
     return delay({
-      drift: {
-        triesLeft: state.triesLeft.drift,
-        bestToday: state.bestToday.drift,
-        top3: entries(driftBoard, false, 'drift').slice(0, 3),
-      },
+      drift: timedInit('drift'),
+      brawl: timedInit('brawl'),
       username: anon ? null : ME,
       snoovatarUrl: '',
       today: dayInfo(today),
@@ -261,9 +280,9 @@ export const mockApi: Api = {
     if (!tok || tok.used) throw new ApiFailure(409, 'Run already counted');
     tok.used = true;
     const mode = tok.mode;
-    const drift = mode === 'drift';
-    const goal = drift ? 0 : Math.min(Math.max(0, Math.round(req.goal)), goalCap(dayGoal, req.score));
-    const run: RunResult = drift ? { score: req.score, timeMs: req.timeMs } : { score: req.score, timeMs: req.timeMs, goal };
+    const timed = isTimed(mode);
+    const goal = timed ? 0 : Math.min(Math.max(0, Math.round(req.goal)), goalCap(dayGoal, req.score));
+    const run: RunResult = timed ? { score: req.score, timeMs: req.timeMs } : { score: req.score, timeMs: req.timeMs, goal };
     const before = state.profile.unlocked;
     const rows = boards[mode];
     let rank: number | null = null;
@@ -273,7 +292,7 @@ export const mockApi: Api = {
       prevRank = rankOf(rows.today, ME, mode);
       const row = { username: ME, score: req.score, timeMs: req.timeMs, character: req.character, day: postDay, goal };
       submit(rows.today, row, mode);
-      if (drift) submit(rows.all, { ...row, day: today }, mode);
+      if (timed) submit(rows.all, { ...row, day: today }, mode);
       rank = rankOf(rows.today, ME, mode);
       const others = rows.today.length - 1;
       percentile = others <= 0 ? 100 : Math.round((100 * (rows.today.length - (rank ?? rows.today.length))) / others);
@@ -283,15 +302,15 @@ export const mockApi: Api = {
         state.ranStreakToday = true;
         state.streak++;
       }
-      // Only hop moves bestEver; the streak counts both modes.
-      const bestEver = drift ? state.profile.bestEver : Math.max(state.profile.bestEver, req.score);
+      // Only hop moves bestEver; the streak counts every mode.
+      const bestEver = timed ? state.profile.bestEver : Math.max(state.profile.bestEver, req.score);
       const longestStreak = Math.max(state.profile.longestStreak, state.streak);
       state.profile = { ...state.profile, bestEver, longestStreak, unlocked: unlockedFor(bestEver, longestStreak) };
     }
     const newUnlocks = state.profile.unlocked.filter((c) => !before.includes(c));
-    // Any finished hop run on a live day earns its sticker (practice too); drift never does.
+    // Any finished hop run on a live day earns its sticker (practice too); drift and brawl never do.
     let newSticker = false;
-    if (!anon && !past && !drift) {
+    if (!anon && !past && !timed) {
       const st = state.stickers.find((x) => x.day === postDay);
       if (!st) {
         state.stickers = [...state.stickers, { day: postDay, gems: req.score, goal }];

@@ -5,12 +5,16 @@
 body {
   touch-action: none;
   overscroll-behavior: none;
-  /* The selected mode's accent for small text: hop pink, drift teal. */
+  /* The selected mode's accent for small text: hop pink, drift teal, brawl coral. */
   --accent: #d93f7a;
 }
 
 body.drift {
   --accent: var(--teal);
+}
+
+body.brawl {
+  --accent: #d9486c;
 }
 
 #canvas {
@@ -158,6 +162,12 @@ body.drift {
   transform: rotate(4deg);
 }
 
+.mode-word.brawl {
+  --f: var(--stk-coral);
+  color: var(--yel-hi);
+  transform: rotate(-3deg);
+}
+
 /* The old word while it peels off the logo. */
 .mode-word.peeling {
   position: absolute;
@@ -189,6 +199,21 @@ body.drift .twist-name .label {
 body.drift .big-btn {
   --f: var(--stk-mint);
   --fp: var(--stk-mint-p);
+}
+
+/* Brawl wears a warm one: coral card, coral START. */
+body.brawl .twist-name {
+  --f: var(--stk-coral);
+  --fp: var(--stk-coral-p);
+}
+
+body.brawl .twist-name .label {
+  color: var(--yel-hi);
+}
+
+body.brawl .big-btn {
+  --f: var(--stk-coral);
+  --fp: var(--stk-coral-p);
 }
 
 .twist-car {
@@ -556,7 +581,7 @@ body.drift .big-btn {
   color: var(--accent);
 }
 
-/* Code-drawn pixel icons (drift's bug and car, the swap arrows). */
+/* Code-drawn pixel icons (drift's bug and car, brawl's sticky and fist, the swap arrows). */
 .px-ico {
   flex: none;
   display: inline-block;
@@ -641,7 +666,7 @@ body.drift .big-btn {
   color: var(--accent);
 }
 
-/* Drift's best today, after the tries. */
+/* Drift's or brawl's best today, after the tries. */
 .tries .best {
   display: flex;
   align-items: center;
@@ -966,6 +991,16 @@ body.drift .big-btn {
 
 .goal-pill.drift .label {
   color: var(--mint);
+}
+
+/* Brawl: the same, on a coral sticker. */
+.goal-pill.brawl {
+  --f: var(--stk-coral);
+  --fp: var(--stk-coral-p);
+}
+
+.goal-pill.brawl .label {
+  color: var(--yel-hi);
 }
 
 .goal-pill .px-ico {
@@ -1417,6 +1452,12 @@ body.drift .big-btn {
   --f: var(--stk-teal);
   color: var(--mint);
   transform: rotate(4deg);
+}
+
+.sheet-mode.brawl {
+  --f: var(--stk-coral);
+  color: var(--yel-hi);
+  transform: rotate(-3deg);
 }
 
 .close {

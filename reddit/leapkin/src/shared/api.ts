@@ -14,14 +14,21 @@
 export type CharacterId = 'leapkin' | 'puff' | 'volt' | 'mochi' | 'duke' | 'ember';
 
 /**
- * Which game a run plays: the hopping game, or Leapkin Drift (a car that
- * drifts round the desk squashing bugs for up to 3:00). Godot picks the scene
- * from `RunConfig.mode`. Drift runs have no ghosts, live players, quests or
- * stickers; their `score` is bugs squashed.
+ * Which game a run plays: the hopping game, Leapkin Drift (a car that drifts
+ * round the desk squashing bugs for up to 3:00) or Leapkin Brawl (a critter
+ * that walks the desk peeling rogue stickies for up to 3:00). Godot picks the
+ * scene from `RunConfig.mode`. Drift and brawl runs have no ghosts, live
+ * players, quests or stickers; their `score` is bugs squashed / stickies peeled.
  */
-export type RunMode = 'hop' | 'drift';
+export type RunMode = 'hop' | 'drift' | 'brawl';
 
-export const isRunMode = (v: unknown): v is RunMode => v === 'hop' || v === 'drift';
+/** The score-and-time modes: everything but hop. */
+export type TimedMode = Exclude<RunMode, 'hop'>;
+
+export const isRunMode = (v: unknown): v is RunMode => v === 'hop' || v === 'drift' || v === 'brawl';
+
+/** True for the modes that rank their score, then the longer run (drift and brawl). */
+export const isTimed = (m: RunMode): m is TimedMode => m !== 'hop';
 
 export type MapId =
   | 'mat'
@@ -176,7 +183,8 @@ export type LeaderboardEntry = {
 
 /**
  * `goal` is the day's stat; set for runs on a hop day board. For drift,
- * `score` is bugs squashed and `timeMs` how long the car lasted.
+ * `score` is bugs squashed and `timeMs` how long the car lasted; for brawl,
+ * stickies peeled and how long the critter lasted.
  */
 export type RunResult = { score: number; timeMs: number; goal?: number };
 
@@ -212,8 +220,9 @@ export type ApiError = { error: string };
  * - `todayPostUrl` is the full URL of the post where ranked play happens today
  *   (today's daily post if it exists, else the hub), for `navigateTo`; null if
  *   neither is known.
- * - The top-level `triesLeft`, `bestToday` and `top3` are hop's; `drift` has
- *   the same three for Leapkin Drift (its own tries and boards).
+ * - The top-level `triesLeft`, `bestToday` and `top3` are hop's; `drift` and
+ *   `brawl` have the same three for Leapkin Drift and Leapkin Brawl (each
+ *   with its own tries and boards).
  */
 export type InitResponse = {
   username: string | null;
@@ -232,6 +241,7 @@ export type InitResponse = {
   /** The viewer's sticker book, oldest first (empty when logged out). */
   stickers: StickerEntry[];
   drift: ModeInit;
+  brawl: ModeInit;
 };
 
 /** `POST /api/run/start`. A missing `mode` means `'hop'`. */
@@ -262,7 +272,8 @@ export type RunStartResponse = {
  * sanity checks. On any error, show the score without a rank.
  *
  * The run's mode comes from its token. For drift, `score` is bugs squashed,
- * `timeMs` how long the car lasted (at most `DRIFT_RUN_MS`) and `goal` is 0.
+ * `timeMs` how long the car lasted (at most `DRIFT_RUN_MS`) and `goal` is 0;
+ * brawl is the same with stickies peeled.
  */
 export type RunFinishRequest = {
   runToken: string;
@@ -280,8 +291,8 @@ export type RunFinishRequest = {
  * before this run (1-based, null when not on the board). `percentile` is the
  * share (0..100) of the day's other players this player is ahead of; 100 when
  * alone. `bestToday`, `streak` and `triesLeft` refer to the run's day.
- * All of them are on the run's mode's board and tries; drift runs always
- * come back with `goal` 0 and `newSticker` false.
+ * All of them are on the run's mode's board and tries; drift and brawl runs
+ * always come back with `goal` 0 and `newSticker` false.
  */
 export type FinishResponse = {
   mode: RunMode;
@@ -302,9 +313,9 @@ export type FinishResponse = {
 export type RunFinishResponse = FinishResponse;
 
 /**
- * `GET /api/leaderboard?scope=today|all&mode=hop|drift` (top 10). `today` =
- * the post's day; a missing `mode` means hop. Drift boards rank bugs squashed,
- * then the longer run.
+ * `GET /api/leaderboard?scope=today|all&mode=hop|drift|brawl` (top 10).
+ * `today` = the post's day; a missing `mode` means hop. Drift boards rank bugs
+ * squashed, then the longer run; brawl boards the same with stickies peeled.
  */
 export type LeaderboardScope = 'today' | 'all';
 export type LeaderboardResponse = {
@@ -338,7 +349,7 @@ export type LiveResponse = { liveCount: number };
 
 /**
  * `POST /api/share`: posts a short, spoiler-free comment on the current post.
- * Drift shares send `mode: 'drift'` and the run's `timeMs`.
+ * Drift and brawl shares send their `mode` and the run's `timeMs`.
  */
 export type ShareRequest = { score: number; goal?: number; mode?: RunMode; timeMs?: number };
 export type ShareResponse = { ok: boolean };
@@ -350,7 +361,10 @@ export type ShareResponse = { ok: boolean };
 /** Ranked tries per day, counted separately for each mode. */
 export const MAX_RANKED_TRIES = 3;
 
-/** A drift run ends when the car is wrecked or after this long (3:00). */
+/**
+ * A drift run ends when the car is wrecked or after this long (3:00); a brawl
+ * run when the critter is knocked out or after the same 3:00.
+ */
 export const DRIFT_RUN_MS = 180_000;
 
 /** `triesLeft` for an account with unlimited ranked tries (the developer's). */

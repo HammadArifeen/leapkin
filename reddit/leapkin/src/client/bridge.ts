@@ -6,6 +6,7 @@
 // `window.leapkinDebug.emit({...})` feeds fake events in for testing.
 
 import type { CharacterId, GhostTrack, LivePlayer, RunConfig, RunMode } from '../shared/api';
+import { isRunMode } from '../shared/api';
 
 export type BridgeCommand =
   | { type: 'start'; config: RunConfig }
@@ -21,14 +22,14 @@ export type RunEndEvent = {
   type: 'run_end';
   /** Missing in events from builds before modes: hop. */
   mode: RunMode;
-  /** Gems (hop) or bugs squashed (drift). */
+  /** Gems (hop), bugs squashed (drift) or stickies peeled (brawl). */
   score: number;
   timeMs: number;
-  /** The day's twist stat (what today's board ranks); 0 for drift. */
+  /** The day's twist stat (what today's board ranks); 0 for drift and brawl. */
   goal: number;
   track: string;
   death: [number, number];
-  /** Drift: the car lasted the whole 3:00. */
+  /** Drift and brawl: the run lasted the whole 3:00. */
   survived: boolean;
 };
 
@@ -121,7 +122,7 @@ export function parseEvent(raw: unknown): GodotEvent | null {
       const death: [number, number] = [num(d[0]) ?? 0, num(d[1]) ?? 0];
       return {
         type: 'run_end',
-        mode: r.mode === 'drift' ? 'drift' : 'hop',
+        mode: isRunMode(r.mode) ? r.mode : 'hop',
         score: Math.max(0, Math.round(score)),
         timeMs: Math.max(0, Math.round(timeMs)),
         goal: Math.max(0, Math.round(num(r.goal) ?? 0)),

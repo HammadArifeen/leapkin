@@ -1,10 +1,10 @@
 // Start screen chrome around the character select: day tag, streak, today's
-// twist (or drift's card), top 3, tries, and the loading bar that turns into START.
+// twist (or drift's or brawl's card), top 3, tries, and the loading bar that turns into START.
 
-import type { CharacterId, Goal, LeaderboardEntry, MapId, RunMode, RunResult } from '../../shared/api';
-import { MAX_RANKED_TRIES, UNLIMITED_TRIES } from '../../shared/api';
+import type { CharacterId, Goal, LeaderboardEntry, MapId, RunMode, RunResult, TimedMode } from '../../shared/api';
+import { MAX_RANKED_TRIES, UNLIMITED_TRIES, isTimed } from '../../shared/api';
 import { goalValue } from '../../shared/days';
-import { DRIFT_TEXT, bugIcon, carIcon } from '../modes';
+import { TIMED, timedLook, type TimedLook } from '../modes';
 import { sfx } from '../sfx';
 import { charIcon } from '../sprites';
 import { twistIcon } from '../stickers';
@@ -34,7 +34,7 @@ export type StartView = {
   pending: boolean;
   /** The game the buttons start; `triesLeft` and `top3` are this mode's. */
   runMode: RunMode;
-  /** The viewer's best run today in this mode (shown for drift). */
+  /** The viewer's best run today in this mode (shown for drift and brawl). */
   best: RunResult | null;
 };
 
@@ -44,12 +44,23 @@ const HOUSE: { name: string; character: CharacterId; score: number }[] = [
   { name: 'MOCHI (HOUSE)', character: 'mochi', score: 10 },
 ];
 
+type HouseTimed = { name: string; character: CharacterId; score: number; timeMs: number };
+
 /** Offline drift "scores": bugs and how long the car lasted. */
-const HOUSE_DRIFT: { name: string; character: CharacterId; score: number; timeMs: number }[] = [
+const HOUSE_DRIFT: HouseTimed[] = [
   { name: 'PUFF (HOUSE)', character: 'puff', score: 410, timeMs: 141_000 },
   { name: 'VOLT (HOUSE)', character: 'volt', score: 260, timeMs: 96_000 },
   { name: 'MOCHI (HOUSE)', character: 'mochi', score: 140, timeMs: 58_000 },
 ];
+
+/** Offline brawl "scores": stickies and how long the brawler lasted. */
+const HOUSE_BRAWL: HouseTimed[] = [
+  { name: 'NOTE_NINJA', character: 'puff', score: 96, timeMs: 171_000 },
+  { name: 'PEEL_DEAL', character: 'volt', score: 61, timeMs: 118_000 },
+  { name: 'STICKY_RICK', character: 'mochi', score: 34, timeMs: 74_000 },
+];
+
+const HOUSE_TIMED: Readonly<Record<TimedMode, HouseTimed[]>> = { drift: HOUSE_DRIFT, brawl: HOUSE_BRAWL };
 
 let shown = 0;
 let target = 0;
@@ -63,19 +74,23 @@ function setSrc(id: string, src: string): void {
   if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
 
-/** The card under the logo: today's twist and desk, or what drift is about. */
+/** The card under the logo: today's twist and desk, or what drift or brawl is about. */
 function paintCard(v: StartView): void {
-  const drift = v.runMode === 'drift';
+  const look = timedLook(v.runMode);
   const car = $('twist-car');
-  if (drift && car.childElementCount === 0) car.appendChild(carIcon(2));
-  car.hidden = !drift;
-  $('twist-icon').hidden = drift;
-  $('twist-desk').hidden = drift;
-  if (drift) {
-    $('twist-k').textContent = DRIFT_TEXT.label;
-    $('twist-name').textContent = DRIFT_TEXT.name;
-    $('twist-desc').textContent = DRIFT_TEXT.desc;
-    $('twist-map').textContent = DRIFT_TEXT.aside;
+  // One slot for the mode's own icon; redrawn when the mode changes.
+  if (look && car.dataset.mode !== v.runMode) {
+    car.replaceChildren(look.cardIcon(2));
+    car.dataset.mode = v.runMode;
+  }
+  car.hidden = !look;
+  $('twist-icon').hidden = look !== null;
+  $('twist-desk').hidden = look !== null;
+  if (look) {
+    $('twist-k').textContent = look.text.label;
+    $('twist-name').textContent = look.text.name;
+    $('twist-desc').textContent = look.text.desc;
+    $('twist-map').textContent = look.text.aside;
     return;
   }
   $('twist-k').textContent = v.mode === 'past' ? 'THAT DAY' : 'TODAY';
@@ -87,12 +102,13 @@ function paintCard(v: StartView): void {
 }
 
 function top3Title(v: StartView): string {
-  if (v.runMode === 'drift') return v.mode === 'past' ? 'FINAL: TOP DRIFTERS' : "TODAY'S TOP DRIFTERS";
+  const look = timedLook(v.runMode);
+  if (look) return v.mode === 'past' ? `FINAL: TOP ${look.players}` : `TODAY'S TOP ${look.players}`;
   return `${v.mode === 'past' ? 'FINAL' : 'TODAY'}: ${v.goal.name.toUpperCase()}`;
 }
 
 function top3How(v: StartView): string {
-  return v.runMode === 'drift' ? DRIFT_TEXT.how : v.goal.how.toUpperCase();
+  return timedLook(v.runMode)?.text.how ?? v.goal.how.toUpperCase();
 }
 
 export function paintStart(v: StartView): void {
@@ -115,28 +131,28 @@ export function paintStart(v: StartView): void {
   if (v.pending) {
     $('top3-title').textContent = top3Title(v);
     $('top3-how').textContent = top3How(v);
-    $('top3-list').replaceChildren(
-      el('li', 'empty-note', v.runMode === 'drift' ? "FETCHING TODAY'S DRIFTERS..." : "FETCHING TODAY'S HOPPERS...")
-    );
+    const players = timedLook(v.runMode)?.players ?? 'HOPPERS';
+    $('top3-list').replaceChildren(el('li', 'empty-note', `FETCHING TODAY'S ${players}...`));
     $('tries').replaceChildren();
     return;
   }
-  if (v.runMode === 'drift') paintDriftTop3(v);
+  if (isTimed(v.runMode)) paintTimedTop3(v, v.runMode);
   else paintTop3(v);
   paintTries(v);
   paintButtons(v);
 }
 
-/** Drift's top 3: bugs squashed, and how long each car lasted. */
-function paintDriftTop3(v: StartView): void {
+/** Drift's or brawl's top 3: the score, and how long each run lasted. */
+function paintTimedTop3(v: StartView, mode: TimedMode): void {
+  const look = TIMED[mode];
   const list = $('top3-list');
   list.replaceChildren();
   const offline = v.top3 === null;
   $('top3-title').textContent = offline ? 'HOUSE SCORES (OFFLINE)' : top3Title(v);
   $('top3-how').textContent = top3How(v);
-  const rows = v.top3 ?? HOUSE_DRIFT.map((h, i) => ({ ...h, rank: i + 1, username: h.name }));
+  const rows = v.top3 ?? HOUSE_TIMED[mode].map((h, i) => ({ ...h, rank: i + 1, username: h.name }));
   if (rows.length === 0) {
-    list.appendChild(el('li', 'empty-note', 'NO DRIFTS YET TODAY. GRAB THE FIRST SPOT!'));
+    list.appendChild(el('li', 'empty-note', `NO ${look.runs} YET TODAY. GRAB THE FIRST SPOT!`));
     return;
   }
   const medal = ['yellow', 'white', 'pink'];
@@ -147,7 +163,7 @@ function paintDriftTop3(v: StartView): void {
     li.appendChild(el('span', 'name', r.username));
     li.appendChild(el('span', 'sub-gems', fmtClock(r.timeMs)));
     const stat = el('span', 'gems stat');
-    stat.append(bugIcon(2), el('span', '', String(r.score)));
+    stat.append(look.scoreIcon(2), el('span', '', String(r.score)));
     li.appendChild(stat);
     list.appendChild(li);
   });
@@ -208,10 +224,11 @@ function paintTries(v: StartView): void {
       pips.appendChild(el('span', `gem-icon pip${i < v.triesLeft ? '' : ' used'}`));
     }
     box.appendChild(pips);
-    const best = v.runMode === 'drift' ? v.best : null;
-    // Drift also shows its best here, so the reset note gets shorter to fit.
+    const look = timedLook(v.runMode);
+    const best = look ? v.best : null;
+    // Drift and brawl also show their best here, so the reset note gets shorter to fit.
     if (v.mode === 'no_tries') box.appendChild(el('span', '', `${best ? 'NEW IN' : 'NEW TRIES IN'} ${untilTomorrow()}`));
-    if (best) paintDriftBest(box, best);
+    if (look && best) paintTimedBest(box, best, look);
     return;
   }
   const text: Record<Exclude<StartMode, 'ranked' | 'no_tries'>, string> = {
@@ -222,10 +239,10 @@ function paintTries(v: StartView): void {
   box.appendChild(el('span', '', text[v.mode]));
 }
 
-/** Drift's best today, after the tries: bugs, then how long it lasted. */
-function paintDriftBest(box: HTMLElement, best: RunResult): void {
+/** Drift's or brawl's best today, after the tries: the score, then how long it lasted. */
+function paintTimedBest(box: HTMLElement, best: RunResult, look: TimedLook): void {
   const tag = el('span', 'best');
-  tag.append(el('span', '', 'BEST'), bugIcon(2), el('span', 'v', String(best.score)), el('span', '', fmtClock(best.timeMs)));
+  tag.append(el('span', '', 'BEST'), look.scoreIcon(2), el('span', 'v', String(best.score)), el('span', '', fmtClock(best.timeMs)));
   box.appendChild(tag);
 }
 

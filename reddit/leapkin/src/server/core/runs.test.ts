@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNLIMITED_TRIES, type RunMode } from '../../shared/api.ts';
+import { UNLIMITED_TRIES, isRunMode, isTimed, type RunMode } from '../../shared/api.ts';
 import { dayNumberFor, mapForDay, seedForDay, twistForDay } from '../../shared/days.ts';
 import { encodeTrack } from '../../shared/track.ts';
-import { dayBoard, driftAllTimeBoard, driftDayBoard, rankOf } from './leaderboard.ts';
+import { brawlAllTimeBoard, brawlDayBoard, dayBoard, driftAllTimeBoard, driftDayBoard, rankOf } from './leaderboard.ts';
 import { resolvePostDay, type PostDay } from './posts.ts';
 import { loadProfile } from './profile.ts';
 import {
@@ -16,7 +16,7 @@ import {
   type Viewer,
 } from './runs.ts';
 import { memoryStore, type Store } from './store.ts';
-import { initData, leaderboardView } from './views.ts';
+import { initData, leaderboardView, parseMode } from './views.ts';
 
 const alice: Viewer = { userId: 't2_alice', username: 'alice', snoovatarUrl: 'https://x/a.png' };
 const bob: Viewer = { userId: 't2_bob', username: 'bob', snoovatarUrl: '' };
@@ -428,4 +428,156 @@ void test('an old ranked token without a mode finishes as hop', async () => {
   const f = await finishRun(store, alice, hub(end), finishBody('r_old', 4, 20_000), end);
   assert.deepEqual([f.mode, f.ranked, f.rank], ['hop', true, 1]);
   assert.equal(await store.zCard(driftDayBoard(2).board), 0);
+  assert.equal(await store.zCard(brawlDayBoard(2).board), 0);
+});
+
+// ------------------------------------------------------------------ brawl
+
+/** One ranked brawl run: `kills` stickies in `timeMs`. */
+const brawl = (store: Store, v: Viewer, start: Date, kills: number, timeMs: number) =>
+  play(store, v, start, kills, timeMs, 0, 'brawl');
+
+void test('the three modes: isRunMode, isTimed and parseMode', () => {
+  assert.deepEqual(['hop', 'drift', 'brawl', 'race', '', null, undefined].map(isRunMode), [true, true, true, false, false, false, false]);
+  assert.deepEqual([isTimed('hop'), isTimed('drift'), isTimed('brawl')], [false, true, true]);
+  assert.deepEqual(['brawl', 'drift', 'hop', 'BRAWL', undefined, 7].map(parseMode), ['brawl', 'drift', 'hop', 'hop', 'hop', 'hop']);
+});
+
+void test('a brawl start carries the mode, ranked or practice', async () => {
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  const b = await startRun(store, alice, hub(now), false, now, 'brawl');
+  assert.deepEqual([b.config.mode, b.ranked, b.triesLeft, b.config.day, b.config.seed], ['brawl', true, 2, 2, seedForDay(2)]);
+  assert.match(b.runToken, /^r_[a-f0-9]+$/);
+  const p = await startRun(store, alice, hub(now), true, now, 'brawl');
+  assert.deepEqual([p.config.mode, p.ranked, p.triesLeft, p.reason], ['brawl', false, 2, undefined]);
+  assert.match(p.runToken, /^pb_2_[a-f0-9]+$/);
+  const a = await startRun(store, anon, hub(now), false, now, 'brawl');
+  assert.deepEqual([a.config.mode, a.ranked, a.reason], ['brawl', false, 'login']);
+});
+
+void test('brawl has its own 3 ranked tries a day, counted apart from hop and drift', async () => {
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  for (let i = 0; i < 4; i++) await startRun(store, alice, hub(now), false, now);
+  for (let i = 0; i < 4; i++) await startRun(store, alice, hub(now), false, now, 'drift');
+  const b = [];
+  for (let i = 0; i < 3; i++) b.push(await startRun(store, alice, hub(now), false, now, 'brawl'));
+  assert.deepEqual(b.map((t) => [t.ranked, t.triesLeft]), [[true, 2], [true, 1], [true, 0]]);
+  const fourth = await startRun(store, alice, hub(now), false, now, 'brawl');
+  assert.deepEqual([fourth.ranked, fourth.reason, fourth.triesLeft], [false, 'no_tries', 0]);
+  assert.deepEqual(
+    store.keys().filter((k) => k.startsWith('tries:')).sort(),
+    ['tries:2:t2_alice', 'tries:brawl:2:t2_alice', 'tries:drift:2:t2_alice']
+  );
+  // Bob's brawl try leaves his hop and drift tries alone, and practice uses none.
+  await startRun(store, bob, hub(now), false, now, 'brawl');
+  await startRun(store, bob, hub(now), true, now, 'brawl');
+  const init = await initData(store, bob, hub(now), null, now);
+  assert.deepEqual([init.triesLeft, init.drift.triesLeft, init.brawl.triesLeft], [3, 3, 2]);
+  const dev: Viewer = { userId: 't2_dev', username: 'codexcorner', snoovatarUrl: '' };
+  assert.equal((await startRun(store, dev, hub(now), false, now, 'brawl')).triesLeft, UNLIMITED_TRIES);
+  assert.equal((await initData(store, dev, hub(now), null, now)).brawl.triesLeft, UNLIMITED_TRIES);
+});
+
+void test('practice tokens: pb_<day>_ is brawl, and the older prefixes still parse', async () => {
+  assert.deepEqual(parsePracticeToken(practiceToken('brawl', 4)), { mode: 'brawl', day: 4 });
+  assert.match(practiceToken('brawl', 4), /^pb_4_[a-f0-9]+$/);
+  assert.match(practiceToken('drift', 4), /^pd_4_[a-f0-9]+$/);
+  assert.deepEqual(parsePracticeToken('pb_1_abc'), { mode: 'brawl', day: 1 });
+  assert.deepEqual(parsePracticeToken('pd_1_abc'), { mode: 'drift', day: 1 });
+  assert.deepEqual(parsePracticeToken('p_1_abc'), { mode: 'hop', day: 1 });
+  for (const bad of ['pdb_1_abc', 'pbd_1_abc', 'pbb_1_abc', 'b_1_abc', 'pb_x_abc']) assert.equal(parsePracticeToken(bad), null);
+
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  const p = await startRun(store, alice, hub(now), true, now, 'brawl');
+  assert.deepEqual(parsePracticeToken(p.runToken), { mode: 'brawl', day: 2 });
+  const res = await finishRun(store, alice, hub(now), finishBody(p.runToken, 20, 90_000, { goal: 5 }), now);
+  assert.deepEqual([res.mode, res.ranked, res.rank, res.goal, res.newSticker, res.triesLeft], ['brawl', false, null, 0, false, 3]);
+  // Brawl practice earns no sticker and touches no board.
+  assert.deepEqual((await initData(store, alice, hub(now), null, now)).stickers, []);
+  assert.deepEqual(store.keys().filter((k) => k.startsWith('lb')), []);
+});
+
+void test('a ranked brawl run ranks on the brawl boards only, keeps the streak, not bestEver', async () => {
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  const f = await brawl(store, alice, now, 34, 161_000);
+  assert.deepEqual([f.mode, f.ranked, f.rank, f.prevRank, f.percentile], ['brawl', true, 1, null, 100]);
+  assert.deepEqual([f.goal, f.newSticker, f.triesLeft, f.streak], [0, false, 2, 1]);
+  assert.deepEqual(f.bestToday, { score: 34, timeMs: 161_000 });
+  assert.equal(await rankOf(store, brawlDayBoard(2), alice.userId), 1);
+  assert.equal(await rankOf(store, brawlAllTimeBoard(), alice.userId), 1);
+  assert.deepEqual(
+    store.keys().filter((k) => k.startsWith('lb')).sort(),
+    ['lb:brawl:all', 'lb:brawl:day:2', 'lbm:brawl:all', 'lbm:brawl:day:2']
+  );
+  const p = await loadProfile(store, alice.userId);
+  assert.deepEqual([p.bestEver, p.streak, p.lastDay], [0, 1, 2]);
+  // No ghost, stamp, recent or sticker keys for brawl.
+  assert.deepEqual(store.keys().filter((k) => /^(ghost|stamps|stampn|recent|stickers):/.test(k)), []);
+  const init = await initData(store, alice, hub(now), null, now);
+  assert.deepEqual(init.brawl.bestToday, { score: 34, timeMs: 161_000 });
+  assert.deepEqual([init.bestToday, init.drift.bestToday, init.stickers.length], [null, null, 0]);
+  // A worse run keeps the best; a better one moves it.
+  const worse = await brawl(store, alice, now, 20, 170_000);
+  assert.deepEqual([worse.score, worse.rank, worse.prevRank, worse.bestToday], [20, 1, 1, { score: 34, timeMs: 161_000 }]);
+  const longer = await brawl(store, alice, now, 34, 180_000);
+  assert.deepEqual([longer.bestToday, longer.triesLeft], [{ score: 34, timeMs: 180_000 }, 0]);
+});
+
+void test('brawl boards: more stickies first, then the longer run; drift boards stay their own', async () => {
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  const carol: Viewer = { userId: 't2_carol', username: 'carol', snoovatarUrl: '' };
+  await brawl(store, alice, now, 30, 120_000);
+  await brawl(store, bob, now, 30, 180_000);
+  await brawl(store, carol, now, 31, 60_000);
+  await drift(store, alice, now, 500, 100_000);
+  const today = await leaderboardView(store, alice, hub(now), 'today', 'brawl');
+  assert.deepEqual(today.top.map((e) => [e.username, e.score, e.timeMs, e.goal]), [
+    ['carol', 31, 60_000, undefined],
+    ['bob', 30, 180_000, undefined],
+    ['alice', 30, 120_000, undefined],
+  ]);
+  assert.deepEqual([today.me?.rank, today.total], [3, 3]);
+  const all = await leaderboardView(store, alice, hub(now), 'all', 'brawl');
+  assert.deepEqual(all.top.map((e) => [e.username, e.day]), [['carol', 2], ['bob', 2], ['alice', 2]]);
+  // Hop's boards are untouched and drift's hold only the drift run.
+  assert.equal((await leaderboardView(store, alice, hub(now), 'today')).total, 0);
+  const driftToday = await leaderboardView(store, alice, hub(now), 'today', 'drift');
+  assert.deepEqual(driftToday.top.map((e) => [e.username, e.score]), [['alice', 500]]);
+
+  const init = await initData(store, alice, hub(now), null, now);
+  assert.deepEqual(init.brawl.bestToday, { score: 30, timeMs: 120_000 });
+  assert.deepEqual(init.brawl.top3.map((e) => e.username), ['carol', 'bob', 'alice']);
+  assert.deepEqual([init.brawl.triesLeft, init.drift.triesLeft, init.triesLeft], [2, 2, 3]);
+  assert.deepEqual(init.drift.bestToday, { score: 500, timeMs: 100_000 });
+  const loggedOut = await initData(store, anon, hub(now), null, now);
+  assert.deepEqual([loggedOut.brawl.triesLeft, loggedOut.brawl.bestToday, loggedOut.brawl.top3.length], [0, null, 3]);
+});
+
+void test('brawl sanity: empty track, over 3:05, more than a sticky per 50 ms, longer than real time', async () => {
+  const store = memoryStore();
+  const start = at('2026-12-07T10:00:00Z');
+  const end = at('2026-12-07T10:05:00Z');
+  const tryRun = async (kills: number, timeMs: number, extra: Record<string, unknown> = {}) => {
+    const s = await startRun(store, alice, hub(start), false, start, 'brawl');
+    return finishRun(store, alice, hub(end), finishBody(s.runToken, kills, timeMs, extra), end);
+  };
+  await rejects(tryRun(5, 60_000, { track: '' }), 422);
+  await rejects(tryRun(5, 185_001), 422);
+  await rejects(tryRun(201, 10_000), 422);
+  const early = at('2026-12-07T10:00:30Z');
+  const s = await startRun(store, bob, hub(start), false, start, 'brawl');
+  assert.equal(s.ranked, true);
+  await rejects(finishRun(store, bob, hub(early), finishBody(s.runToken, 5, 60_000), early), 422);
+  // A rejected finish still burned the token.
+  await rejects(finishRun(store, bob, hub(end), finishBody(s.runToken, 5, 20_000), end), 409);
+  assert.equal(await store.zCard(brawlDayBoard(2).board), 0);
+  // The limits themselves pass: 3:05 and one sticky per 50 ms (hop's 0.4 s per gem doesn't apply).
+  const dev: Viewer = { userId: 't2_dev', username: 'codexcorner', snoovatarUrl: '' };
+  const ok = await brawl(memoryStore(), dev, start, 3700, 185_000);
+  assert.deepEqual([ok.mode, ok.ranked, ok.score], ['brawl', true, 3700]);
 });

@@ -17,6 +17,7 @@ export const PALETTE = {
   navy: { fill: '#26304f', hi: '#3c4a73', lo: '#1a2138' },
   mint: { fill: '#7ef0b0', hi: '#d8ffe9', lo: '#3fbf86' },
   teal: { fill: '#1f6f66', hi: '#2d8a7f', lo: '#16524b' },
+  coral: { fill: '#ff7a9a', hi: '#ffb3c4', lo: '#d9486c' },
   ink: { fill: '#2a1d0e', hi: '#45331d', lo: '#1c1309' },
 } as const;
 

@@ -13,13 +13,14 @@ import type {
   RunResult,
   StickerEntry,
 } from '../shared/api';
+import { isTimed } from '../shared/api';
 import { CHARACTERS } from '../shared/characters';
 import { dayConfigParts, dayInfo, dayNumberFor } from '../shared/days';
 import { api, ApiFailure, MOCK } from './api';
 import { askLogin, goTo, subredditName, toast } from './devvit';
 import { bootGodot } from './godot-loader';
 import { live } from './live';
-import { MODE_WORD, loadMode, otherMode, saveMode } from './modes';
+import { MODE_WORD, loadMode, nextMode, saveMode, setModeClass } from './modes';
 import { configureBoards, mountBoard } from './screens/board';
 import { bindModeSwitch, isSwitching, playModeSwitch, setModeLook } from './screens/mode';
 import { bindResult, hideResult, resultVisible, showResult, type ResultKind } from './screens/result';
@@ -88,7 +89,7 @@ const state: State = {
   lastScore: 0,
   lastGoal: 0,
   lastTimeMs: 0,
-  stats: { hop: emptyStats(), drift: emptyStats() },
+  stats: { hop: emptyStats(), drift: emptyStats(), brawl: emptyStats() },
   streak: 0,
   unlocked: DEFAULT_UNLOCKED,
   liveCount: 0,
@@ -185,8 +186,8 @@ function paint(): void {
 
 function paintLiveLine(): void {
   const line = $('live-line');
-  // Drift has no live room.
-  if (state.offline || !state.loaded || state.mode === 'drift') {
+  // Drift and brawl have no live room.
+  if (state.offline || !state.loaded || isTimed(state.mode)) {
     line.hidden = true;
     return;
   }
@@ -206,6 +207,7 @@ async function loadInit(): Promise<void> {
     state.stats = {
       hop: { triesLeft: init.triesLeft, bestToday: init.bestToday, top3: init.top3 },
       drift: { ...init.drift },
+      brawl: { ...init.brawl },
     };
     state.streak = init.streak;
     state.unlocked = init.profile.unlocked.length > 0 ? init.profile.unlocked : DEFAULT_UNLOCKED;
@@ -259,7 +261,7 @@ function openSheet(mode: SheetMode = 'board'): void {
   const tag = $('sheet-mode');
   tag.hidden = mode !== 'board';
   tag.textContent = MODE_WORD[state.mode];
-  tag.classList.toggle('drift', state.mode === 'drift');
+  setModeClass(tag, state.mode);
   const board = $('sheet-board');
   const book = $('sheet-book');
   board.hidden = mode !== 'board';
@@ -273,7 +275,7 @@ function openSheet(mode: SheetMode = 'board'): void {
 function switchMode(): void {
   if (state.phase !== 'select' || $('start').hidden || isSwitching()) return;
   const from = state.mode;
-  const to = otherMode(from);
+  const to = nextMode(from);
   state.mode = to;
   saveMode(to);
   send({ type: 'mode', mode: to });
@@ -299,7 +301,7 @@ async function beginRun(practice: boolean): Promise<void> {
   if (!isStartRevealed() || isSwitching()) return;
   const fromResult = resultVisible();
   const mode = state.mode;
-  // Drift has no ghosts, death stamps or live room.
+  // Drift and brawl have no ghosts, death stamps or live room.
   const hop = mode === 'hop';
   state.phase = 'starting';
   closeSheet();
@@ -386,7 +388,7 @@ on('run_end', (e) => {
   if (!run || run.ended || state.phase !== 'playing') return;
   run.ended = true;
   state.lastScore = e.score;
-  state.lastGoal = run.config.mode === 'drift' ? 0 : e.goal;
+  state.lastGoal = isTimed(run.config.mode) ? 0 : e.goal;
   state.lastTimeMs = e.timeMs;
   state.phase = 'finishing';
   live.stop();
@@ -395,10 +397,10 @@ on('run_end', (e) => {
 
 /**
  * Today's board order. Hop: the day's stat, then gems, then the faster time.
- * Drift: bugs, then the longer run.
+ * Drift and brawl: the score, then the longer run.
  */
 function betterRun(mode: RunMode, a: RunResult, b: RunResult): boolean {
-  if (mode === 'drift') return a.score !== b.score ? a.score > b.score : a.timeMs > b.timeMs;
+  if (isTimed(mode)) return a.score !== b.score ? a.score > b.score : a.timeMs > b.timeMs;
   const ga = a.goal ?? 0;
   const gb = b.goal ?? 0;
   return ga !== gb ? ga > gb : a.score !== b.score ? a.score > b.score : a.timeMs < b.timeMs;
@@ -406,10 +408,10 @@ function betterRun(mode: RunMode, a: RunResult, b: RunResult): boolean {
 
 async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
   const mode = run.config.mode;
-  const drift = mode === 'drift';
+  const timed = isTimed(mode);
   const { score, timeMs, track, death } = e;
-  // Drift has no quest stat.
-  const rawGoal = drift ? 0 : e.goal;
+  // Drift and brawl have no quest stat.
+  const rawGoal = timed ? 0 : e.goal;
   const deathBeat = wait(900);
   let finish: FinishResponse | null = null;
   let kind: ResultKind;
@@ -440,11 +442,11 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
   state.lastGoal = goal;
   const modeStats = state.stats[mode];
   if (finish) {
-    // Drift runs earn no stickers.
-    if (!drift && finish.newSticker && !state.stickers.some((s) => s.day === run.config.day)) {
+    // Drift and brawl runs earn no stickers.
+    if (!timed && finish.newSticker && !state.stickers.some((s) => s.day === run.config.day)) {
       state.stickers = [...state.stickers, { day: run.config.day, gems: score, goal }];
     }
-    for (const s of drift ? [] : state.stickers) {
+    for (const s of timed ? [] : state.stickers) {
       if (s.day !== run.config.day) continue;
       s.gems = Math.max(s.gems, score);
       s.goal = Math.max(s.goal, goal);
@@ -458,7 +460,7 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
     }
   } else if (kind === 'offline') {
     const best = modeStats.bestToday;
-    const mine: RunResult = drift ? { score, timeMs } : { score, timeMs, goal };
+    const mine: RunResult = timed ? { score, timeMs } : { score, timeMs, goal };
     if (!best || betterRun(mode, mine, best)) modeStats.bestToday = mine;
   }
   const twist = dayInfo(run.config.day).twist;
@@ -483,9 +485,9 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
     goal,
     goalDef: twist.goal,
     twistId: twist.id,
-    newSticker: !drift && (finish?.newSticker ?? false),
+    newSticker: !timed && (finish?.newSticker ?? false),
     stickerCount: state.stickers.length,
-    survived: drift && e.survived,
+    survived: timed && e.survived,
   });
 }
 
@@ -513,7 +515,7 @@ bindResult({
     if (btn.classList.contains('busy') || !run) return;
     btn.classList.add('busy');
     const req =
-      run.config.mode === 'drift'
+      isTimed(run.config.mode)
         ? { score: state.lastScore, mode: run.config.mode, timeMs: state.lastTimeMs }
         : { score: state.lastScore, goal: state.lastGoal };
     api
@@ -568,7 +570,7 @@ on('ready', () => {
   markReady();
   send({ type: 'character', id: select.committed });
   // The idle scene behind the start screen is hop's unless told otherwise.
-  if (state.mode === 'drift') send({ type: 'mode', mode: 'drift' });
+  if (state.mode !== 'hop') send({ type: 'mode', mode: state.mode });
 });
 
 // ------------------------------------------------------------------- boot

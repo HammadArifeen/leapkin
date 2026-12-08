@@ -17,6 +17,7 @@ const BAND := 124.0           # height of the control band under the board
 const HOP_R := 34.0           # touch radius of the HOP button
 
 var enabled := true
+var stick_only := false       # brawl: no HOP button, any touch grabs the stick
 var shown := false
 var band_top := 0.0           # where the band starts (set by the level layout)
 var side_gap := 0.0           # wide screens: width of each column beside the board
@@ -57,6 +58,8 @@ func _layout() -> void:
 		_hop.position = Vector2(size.x - max(36.0, side_gap * 0.5), cy)
 	else:
 		_center = Vector2(max(52.0, size.x * 0.24), cy)
+		if stick_only:
+			_center.x = size.x * 0.5
 		_hop.position = Vector2(size.x - max(48.0, size.x * 0.22), cy)
 	_base.position = _center
 	_knob.position = _center
@@ -68,7 +71,7 @@ func _set_shown(v: bool) -> void:
 	shown = v
 	_base.visible = v
 	_knob.visible = v
-	_hop.visible = v
+	_hop.visible = v and not stick_only
 	emit_signal("shown_changed")
 
 
@@ -98,7 +101,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed:
 			var near_stick: bool = event.position.distance_to(_center) < RADIUS * GRAB
 			var near_hop: bool = event.position.distance_to(_hop.position) < HOP_R
-			if _stick_index == -1 and (near_stick or (_in_band(event.position) and event.position.x < size.x * 0.5)):
+			if _stick_index == -1 and (stick_only or near_stick or (_in_band(event.position) and event.position.x < size.x * 0.5)):
 				_stick_index = event.index
 				_knob.scale = Vector2(1.18, 1.18)
 				_base.modulate = Color(1.25, 1.25, 1.25)

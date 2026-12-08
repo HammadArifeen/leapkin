@@ -45,25 +45,25 @@ const SFX := {
 # Numbers tuned for Leapkin's floor.
 const GAME_TIME := 180.0
 const VISION := 72.0          # auto-aim and zap reach
-const BUG_SPEED := Vector2(20.0, 31.0)   # start -> 3:00
+const BUG_SPEED := Vector2(30.0, 50.0)   # start -> 3:00
 const BUG_R := 4.0
 const BUG_PUSH := 2.2         # how hard bugs shove each other apart (swarms spread wide)
 const BUG_SPACE := 22.0
 const MAX_BUGS := 140         # past this, waves hold their drip (keeps phones smooth)
 const NEIGHBOURS := 8         # a bug is shoved by at most this many others
 const KART_HIT := 7.0         # bug to kart, centre to centre
-const SPAWN_GAP := 50.0       # waves and pickups land at least this far from the kart
+const SPAWN_GAP := 38.0       # waves and pickups land at least this far from the kart
 const WAVE_FIRST := 2.0
 # Late waves outrun any build's firepower, so the count is down to how well
 # you drive and pick, not to how many bugs there were.
 # Crowded from the first wave, and twice as often by the end.
-const WAVE_GAP := Vector2(3.2, 1.6)     # seconds between waves, start -> 3:00
+const WAVE_GAP := Vector2(2.8, 1.3)     # seconds between waves, start -> 3:00
 const WAVE_SIZE := Vector2(7.0, 30.0)   # bugs per wave, start -> 3:00
 const WAVE_R := 15.0
 const GIFT_EVERY := 15.0
 const GIFT_R := 14.0
-const HEART_FIRST := 25.0
-const HEART_EVERY := 26.0
+const HEART_FIRST := 35.0
+const HEART_EVERY := 40.0
 const HEART_R := 10.0
 const BOOM_R := 13.0
 const MAX_HP := 5
@@ -72,7 +72,7 @@ const MILESTONE := 50
 # start turning up. Every bug takes one more hit each HP_RAMP seconds.
 const KINDS := {
 	"mite": {"hp": 1, "speed": 1.0, "r": 4.0},
-	"skitter": {"hp": 1, "speed": 1.75, "r": 4.0},
+	"skitter": {"hp": 1, "speed": 1.9, "r": 4.0},
 	"beetle": {"hp": 5, "speed": 0.6, "r": 6.5},
 	"spitter": {"hp": 2, "speed": 0.8, "r": 5.0},
 }
@@ -84,12 +84,12 @@ const KIND_NEWS := {
 	"spitter": "SPITTERS: DODGE THE GOO!",
 }
 const HP_RAMP := 70.0
-const SPIT_RANGE := 95.0      # spitters lob goo at a kart this close
+const SPIT_RANGE := 120.0     # spitters lob goo at a kart this close
 const SPIT_KEEP := 55.0       # and try to hang back about this far
-const SPIT_EVERY := Vector2(3.0, 1.9)   # seconds between globs, start -> 3:00
-const GOO_SPEED := 60.0
+const SPIT_EVERY := Vector2(2.4, 1.3)   # seconds between globs, start -> 3:00
+const GOO_SPEED := 100.0
 const GOO_HIT := 7.0
-const MAX_SPITTERS := 6
+const MAX_SPITTERS := 9
 
 # what Game.level users read in the hop level
 var _score := 0
@@ -529,9 +529,9 @@ func _spawn_bug(at: Vector2) -> void:
 func _pick_kind() -> String:
 	var t: float = _time if not _idle else 90.0
 	var roll: float = _places.randf()
-	var p_spit: float = 0.0 if t < 50.0 else min(0.08, 0.03 + (t - 50.0) / 2600.0)
-	var p_beetle: float = 0.0 if t < 30.0 else min(0.16, (t - 30.0) / 560.0)
-	var p_skit: float = 0.0 if t < 12.0 else min(0.3, (t - 12.0) / 280.0)
+	var p_spit: float = 0.0 if t < 25.0 else min(0.12, 0.04 + (t - 25.0) / 1500.0)
+	var p_beetle: float = 0.0 if t < 20.0 else min(0.16, (t - 20.0) / 500.0)
+	var p_skit: float = 0.0 if t < 8.0 else min(0.35, (t - 8.0) / 200.0)
 	if roll < p_spit:
 		var n := 0
 		for b in bugs:
@@ -554,7 +554,9 @@ func _spit_gap() -> float:
 
 func _spit(b) -> void:
 	var g = Things.Goo.new()
-	var aim: Vector2 = (kart.position - b.position).normalized()
+	# aimed where the kart will be, so driving in a straight line is no escape
+	var lead: float = kart.position.distance_to(b.position) / GOO_SPEED
+	var aim: Vector2 = (kart.position + kart.dir * stats.speed * lead * 0.8 - b.position).normalized()
 	g.position = b.position + aim * 5.0
 	g.vel = aim * GOO_SPEED
 	add_child(g)
@@ -950,6 +952,11 @@ func _idle_spawns(delta: float) -> void:
 func _add_wave(size: int) -> void:
 	var w = Things.Wave.new()
 	w.position = _random_pos()
+	if _running and _places.randf() < 0.5:
+		# half the waves hatch ahead of the kart, to cut its lap off
+		var lim: Vector2 = Leapkin.ARENA - Vector2(18, 18)
+		var ahead: Vector2 = kart.position + kart.dir * 62.0
+		w.position = Vector2(clamp(ahead.x, -lim.x, lim.x), clamp(ahead.y, -lim.y, lim.y))
 	w.left = size
 	add_child(w)
 	waves.append(w)
