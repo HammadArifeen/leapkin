@@ -63,22 +63,38 @@ screen). It is a top-down arena brawl on the same dark tracks as drift, with
 its own how-to, tries and boards.
 
 - **Walk:** drag the joystick, or use **WASD / arrow keys**.
-- Your critter **shoots the nearest sticky note by itself**: 8 shots, then a
-  short reload.
-- Rogue sticky notes drop in round after round. **Red** ones dash at you,
-  **green** ones bounce round like saws and home in, and **pink wizards**
-  conjure a ring of ink blobs and fling them. Stragglers keep dropping in
-  during a round, and everything speeds up as the clock runs.
-- You have **3 hearts**. Touching a note or a blob costs one.
+- Your critter carries a toy blaster that **aims at the nearest sticky note
+  and fires by itself**: 6 shots, then a 1 second reload. Shots only carry
+  so far, so where you stand matters. Ammo pips sit under the critter, and a
+  reload bar takes their place while it reloads.
+- **Hop:** tap **HOP**, or press **Space**. A hop puts you in the air for a
+  moment: nothing can touch you, but you can't shoot, and landing is a stomp
+  that shoves nearby notes back and dings them. There is a short cooldown.
+- Rogue sticky notes drop in round after round. Five kinds join one at a
+  time over the first five rounds:
+  - **Red** dashers show a "!" and shake, then dash at you.
+  - **Green** saw stickers bounce round, spark off the walls and home in.
+  - **Orange** bombers walk at you and light a fuse when close; a red ring
+    shows the reach. Shoot one and it goes off where it stands, hurting
+    other notes too, so bangs can chain.
+  - **Blue** folders walk at you and tear into two small runners when
+    peeled.
+  - **Pink wizards** wave a wand that glows while they conjure a ring of ink
+    blobs, then fling them.
+- Stragglers drop in during a round and keep coming if you dawdle, and
+  everything speeds up as the clock runs.
+- You have **3 hearts**. Touching a note, a blob or a bang costs one. When
+  you are hurt, now and then a peeled note drops a heart you can walk over.
 - **Deals:** every second round you pick one of two cards. Each has a
   power-up for you (shotgun, sniper, piercing, twin or triple shot, vampire,
   tanky, speedy and more, 13 in all) and, in red on the same card, a
-  power-up for the stickies (13 of those too: reds get beefy, greens go
-  wild, pinks rapid fire...). You take both.
-- **Bosses:** a boss pad guards each world. The saw pad spins faster as it's
-  hurt and calls in reds; the orbit pad rings itself with blobs and fires
-  them. Beating a boss heals 2 hearts. Worlds get tougher, and later ones
-  bring both bosses.
+  power-up for the stickies (17 of those: reds get beefy, greens go wild,
+  pinks rapid fire, blues tear in 3, bigger bangs...). You take both. The
+  blaster changes shape with some deals (shotgun, sniper, rapid fire).
+- **Bosses:** a boss pad guards each world. The saw pad spins faster,
+  reddens and cracks as it's hurt, and calls in reds; the one-eyed wizard
+  pad rings itself with blobs and fires them. Beating a boss heals 2 hearts.
+  Worlds get tougher, and later ones bring both bosses.
 - A run lasts **3:00** at most. The brawl board ranks **stickies peeled** (a
   boss is worth 10); ties go to the run that lasted longer.
 - Daily: the same rounds and deals for everyone. **3 ranked brawl tries** a
@@ -135,18 +151,30 @@ surviving and grabbing gems.
 
 Desks: cutting mat, notebook, cork board, graph paper, kraft box, wood desk,
 chalkboard, blueprint, sketchbook, picnic cloth, treasure map, sheet music,
-board game, comic page and jigsaw, each with its own doodles and props.
+board game, comic page and jigsaw, each with its own doodles and a border
+of props to match (a compass, key and coin round the treasure map, dice and
+meeples round the board game, chalk and a duster round the chalkboard).
 Every map has a little life round it: drifting dust, an ant walking the
 margin, a pencil shaving that rolls, a paper plane crossing now and then,
 twinkling stars on the star chart and a blinking LED on the circuit board.
 
 ## Characters and maps
 
-Six characters, all cosmetic (same size, speed and hop): Leapkin, Puff, Volt
-and Mochi are open from the start; **Duke** unlocks at a 25-gem best run and
-**Ember** at a 3-day streak. Every run, in all three modes, picks a random
-map (never the last one): 15 desks for hop and 10 dark tracks shared by
-drift and brawl.
+Nine characters, all cosmetic (same size, speed and hop): Leapkin, Puff,
+Volt and Mochi are open from the start; **Duke** unlocks at a 25-gem best
+hop run and **Ember** at a 3-day streak. Three more are earned with a
+ranked run, one in each mode: **Kami** (paper hat) for 35 gems in one hop
+run, **Turbo** (racing helmet) for 150 bugs in one drift run and **Inky**
+(ink-blot ninja) for 40 stickies in one brawl run. All nine play in all
+three modes, each with its own 16-direction kart in drift.
+
+Every run, in all three modes, picks a random map (never the last one): 15
+desks for hop and 10 dark tracks shared by drift and brawl. The border round
+every floor is themed to its map, with 58 small prop stickers in all:
+resistors and LEDs round the circuit board, tokens and tickets round the
+arcade carpet, toy cars and cones round the play mat. They are placed on
+purpose, not scattered: a chunky prop in the corners and one per stretch of
+each side.
 
 ## Playing together
 

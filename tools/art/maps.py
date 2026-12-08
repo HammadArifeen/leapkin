@@ -643,42 +643,57 @@ def arena_blueprint():
 
 
 def arena_sketch():
+    """A spiral sketchbook page: thumbnail frames under the binding, watercolour
+    washes drying at the edges, pencil doodles round the outside and a clean
+    middle left to draw in."""
     rnd = random.Random(23)
     img = fill('#fbf6ee')
     noise(img, rnd, 1800, [hexc('#f2ebdf'), hexc('#fffdf8'), hexc('#efe6d8')])
-    # watercolour washes
+    # watercolour washes, all pushed out to the edges
     for (cx, cy, rx, ry, col, edge) in (
-        (44, 60, 30, 22, '#ffb3cf', '#f08ab0'),
-        (120, 150, 32, 24, '#a9dcff', '#79bfee'),
-        (110, 54, 20, 16, '#ffe38a', '#f2c64e'),
-        (40, 160, 22, 18, '#b9efc8', '#86d39c'),
+        (20, 84, 22, 20, '#ffb3cf', '#f08ab0'),
+        (140, 172, 26, 22, '#a9dcff', '#79bfee'),
+        (142, 72, 19, 16, '#ffe38a', '#f2c64e'),
+        (24, 152, 21, 17, '#b9efc8', '#86d39c'),
     ):
-        wash(img, cx, cy, rx, ry, hexc(col, 70), hexc(edge, 95), rnd)
-    pencil = hexc('#5f5a66', 110)
-    # pencil hatching patches
-    for (x0, y0, w, h) in ((96, 92, 40, 22), (16, 110, 30, 18)):
-        for i in range(-h, w, 3):
-            line(img, x0 + i, y0 + h, x0 + i + h, y0, pencil, skip=lambda: rnd.random() < 0.15)
-    # a sketched leapkin
-    cx, cy = 76, 120
-    ring(img, cx, cy, 13, pencil)
-    ring(img, cx + 0.5, cy + 0.5, 13.5, hexc('#5f5a66', 60), 0.5, 3.0)
+        wash(img, cx, cy, rx, ry, hexc(col, 62), hexc(edge, 84), rnd)
+    pencil = hexc('#5f5a66', 92)
+    faint = hexc('#5f5a66', 48)
+    dry = lambda: rnd.random() < 0.12
+    # three thumbnail studies in a row: a sunrise, hills, a hop
+    for i in range(3):
+        x0 = 10 + i * 33
+        poly(img, [(x0, 17), (x0 + 27, 17), (x0 + 27, 37), (x0, 37)], pencil, skip=dry)
+    line(img, 11, 30, 36, 30, faint)
+    ring(img, 23, 30, 5, pencil, math.pi, math.tau)
+    for a in (3.5, 4.2, 4.71, 5.2, 5.9):
+        line(img, 23 + math.cos(a) * 7, 30 + math.sin(a) * 7, 23 + math.cos(a) * 9, 30 + math.sin(a) * 9, faint)
+    ring(img, 52, 41, 12, pencil, 3.75, 5.2)
+    ring(img, 63, 44, 13, pencil, 3.9, 5.25)
+    ring(img, 89, 36, 9, faint, math.pi + 0.5, math.tau - 0.5, dash=(2, 2))
+    disc(img, 81, 33, 1.6, 1.6, pencil)
+    disc(img, 98, 33, 1.6, 1.6, pencil)
+    text(img, 'NO.07', 118, 24, hexc('#5f5a66', 84))
+    # a sketched leapkin with a pencil shadow, out on the right edge
+    cx, cy = 132, 116
+    ring(img, cx, cy, 12, pencil)
+    ring(img, cx + 0.5, cy + 0.5, 12.5, faint, 0.5, 3.0)
     box(img, cx - 5, cy - 3, 2, 3, pencil)
     box(img, cx + 4, cy - 3, 2, 3, pencil)
     ring(img, cx, cy + 2, 5, pencil, 0.5, math.pi - 0.5)
-    line(img, cx, cy - 13, cx, cy - 18, pencil)
-    poly(img, [(cx, cy - 18), (cx + 6, cy - 22), (cx + 2, cy - 17)], pencil)
-    poly(img, [(cx, cy - 18), (cx - 5, cy - 21), (cx - 1, cy - 16)], pencil)
-    # a little flower
-    fx, fy = 128, 186
+    line(img, cx, cy - 12, cx, cy - 17, pencil)
+    poly(img, [(cx, cy - 17), (cx + 6, cy - 21), (cx + 2, cy - 16)], pencil)
+    for i in range(-12, 13, 3):
+        line(img, cx + i - 2, cy + 18, cx + i + 2, cy + 14, faint, skip=dry)
+    # a little flower in the bottom corner
+    fx, fy = 14, 180
     for i in range(5):
         a = i / 5 * math.tau
         ring(img, fx + math.cos(a) * 4, fy + math.sin(a) * 4, 3, pencil)
-    line(img, fx, fy + 6, fx - 3, fy + 18, pencil)
-    # colour swatch dabs along the bottom
+    line(img, fx, fy + 6, fx + 3, fy + 20, pencil)
+    # colour test dabs along the bottom
     for i, col in enumerate(('#ff8fc0', '#ffc93c', '#7ef0b0', '#8fd3ff', '#b99cff')):
-        disc(img, 18 + i * 12, 194, 4, 3, hexc(col, 150))
-    text(img, 'SKETCH 07', 92, 18, hexc('#5f5a66', 90))
+        disc(img, 40 + i * 12, 197, 4, 3, hexc(col, 140))
     # spiral binding along the top
     for x in range(6, AW - 4, 10):
         disc(img, x + 2, 7, 1.6, 1.6, hexc('#d8cfc2'))
@@ -688,11 +703,12 @@ def arena_sketch():
 
 
 def arena_picnic():
-    """A blue gingham picnic cloth: woven checks, crumbs, a paper plate and
-    a line of ants marching to it."""
+    """A blue gingham picnic cloth: a paper plate with a sandwich and cherries
+    in one corner, a checked napkin with a fork in the other, crumbs, and
+    ants filing in along the hem. The middle is just cloth."""
     rnd = random.Random(29)
-    img = fill('#fbf8f1')
-    both, one = hexc('#b3cfee'), hexc('#dbe8f6')
+    img = fill('#fcfaf4')
+    both, one = hexc('#bdd5ef'), hexc('#e1ebf7')
     for y in range(AH):
         for x in range(AW):
             a, b = (x // 10) % 2 == 0, (y // 10) % 2 == 0
@@ -703,34 +719,60 @@ def arena_picnic():
     for y in range(AH):
         for x in range(y % 3, AW, 3):
             blend(img, x, y, hexc('#ffffff', 34))      # the weave
-    noise(img, rnd, 500, [hexc('#ffffff', 60), hexc('#9fbfe4', 60)])
-    # a paper plate with a scalloped rim
-    cx, cy = 112, 64
-    disc(img, cx + 2, cy + 3, 24, 24, hexc('#2d4a6b', 40))
+    noise(img, rnd, 400, [hexc('#ffffff', 60), hexc('#9fbfe4', 50)])
+    # a paper plate with a scalloped rim, top right
+    cx, cy = 124, 42
+    disc(img, cx + 2, cy + 3, 24, 24, hexc('#2d4a6b', 36))
     disc(img, cx, cy, 24, 24, hexc('#fffdf8'))
     for i in range(36):
         t = i / 36 * math.tau
         blend(img, cx + math.cos(t) * 21, cy + math.sin(t) * 21, hexc('#e3dccd'))
-    ring(img, cx, cy, 15, hexc('#ece5d6'))
-    for _ in range(6):
-        box(img, cx + rnd.randrange(-9, 9), cy + rnd.randrange(-9, 9), 2, 1, hexc('#d9a35c', 210))
-    # crumbs everywhere
-    for _ in range(30):
-        box(img, rnd.randrange(6, AW - 6), rnd.randrange(6, AH - 6), rnd.choice((1, 2)), 1, hexc('#d9a35c', 190))
-    # an ant trail from the corner to the plate
-    ink = hexc('#3a2a20', 200)
+    ring(img, cx, cy, 16, hexc('#ece5d6'))
+    # half a sandwich on it, and two cherries
     for i in range(15):
-        k = i / 14
-        x = 18 + (cx - 30 - 18) * k + math.sin(k * 7) * 6
-        y = 190 - (190 - cy - 18) * k
-        box(img, x, y, 2, 1, ink)
-        blend(img, x + 2, y, ink)
-        blend(img, x, y + 1, hexc('#3a2a20', 90))
-    # a napkin folded in the corner
-    for yy in range(151, 186):
-        line(img, 9, yy, 9 + (186 - yy) * 34 // 36 - 1, yy, hexc('#ffb3a8', 90))
-    poly(img, [(8, 150), (44, 150), (8, 186)], hexc('#e8443c', 70))
-    text(img, 'PICNIC', 98, 186, hexc('#2d4a6b', 70))
+        line(img, cx - 11 + i, cy + 8, cx - 11 + i, cy + 8 - min(i, 14 - i) * 2 + 0, hexc('#f8e8c4'))
+    poly(img, [(cx - 11, cy + 8), (cx - 4, cy - 6), (cx + 3, cy + 8)], hexc('#dcb87c'))
+    line(img, cx - 9, cy + 6, cx + 1, cy + 6, hexc('#9fd68a'))
+    line(img, cx - 8, cy + 4, cx, cy + 4, hexc('#ffc9a8'))
+    for (bx, by) in ((cx + 8, cy - 3), (cx + 13, cy + 3)):
+        disc(img, bx, by, 3, 3, hexc('#ee8a96'))
+        blend(img, bx - 1, by - 1, hexc('#ffffff', 170))
+    line(img, cx + 8, cy - 6, cx + 12, cy - 12, hexc('#8fb070'))
+    line(img, cx + 13, cy, cx + 12, cy - 12, hexc('#8fb070'))
+    # a checked napkin with a fork, bottom left
+    nx, ny, nw, nh = 10, 152, 38, 44
+    box(img, nx + 2, ny + 2, nw, nh, hexc('#2d4a6b', 30))
+    box(img, nx, ny, nw, nh, hexc('#fffaf4'))
+    for yy in range(nh):
+        for xx in range(nw):
+            a, b = (xx // 4) % 2 == 0, (yy // 4) % 2 == 0
+            if a and b:
+                blend(img, nx + xx, ny + yy, hexc('#f29a94', 120))
+            elif a or b:
+                blend(img, nx + xx, ny + yy, hexc('#f29a94', 50))
+    steel, steel_dk = hexc('#eef1f6'), hexc('#b4bdcc')
+    fx = nx + 18
+    box(img, fx, ny + 18, 3, 22, steel)
+    box(img, fx - 3, ny + 6, 9, 12, steel)
+    for k in (-1, 2):
+        box(img, fx + k, ny + 6, 2, 8, hexc('#fffaf4'))
+        box(img, fx + k, ny + 6, 2, 8, hexc('#f29a94', 50))
+    poly(img, [(fx - 4, ny + 5), (fx + 6, ny + 5), (fx + 6, ny + 18), (fx + 3, ny + 18), (fx + 3, ny + 40),
+               (fx - 1, ny + 40), (fx - 1, ny + 18), (fx - 4, ny + 18)], steel_dk)
+    # crumbs by the plate and the napkin
+    for _ in range(9):
+        box(img, cx - 34 + rnd.randrange(0, 60), cy + 22 + rnd.randrange(0, 22), rnd.choice((1, 2)), 1, hexc('#d9a35c', 170))
+    for _ in range(5):
+        box(img, nx + nw + rnd.randrange(2, 22), ny + rnd.randrange(4, nh), rnd.choice((1, 2)), 1, hexc('#d9a35c', 170))
+    # ants filing in along the right hem toward the plate
+    ink = hexc('#3a2a20', 150)
+    for i in range(9):
+        x = 151 + round(math.sin(i * 1.3) * 2)
+        y = 196 - i * 13
+        box(img, x, y, 1, 2, ink)
+        blend(img, x, y + 2, ink)
+        blend(img, x + 1, y + 1, hexc('#3a2a20', 70))
+    text(img, 'PICNIC', 62, 194, hexc('#2d4a6b', 56))
     return img
 
 
@@ -813,9 +855,9 @@ def arena_music():
     rnd = random.Random(37)
     img = fill('#fbf8f0')
     noise(img, rnd, 900, [hexc('#f3eee2'), hexc('#fffdf9')])
-    staff = hexc('#7a8090', 120)
-    note = hexc('#3a3f4c', 170)
-    text(img, 'HOP SONATA', 50, 10, hexc('#3a3f4c', 130))
+    staff = hexc('#8a90a2', 72)
+    note = hexc('#5a6078', 96)
+    text(img, 'HOP SONATA', 50, 10, hexc('#3a3f4c', 120))
     text(img, 'ALLEGRO', 8, 22, hexc('#7a8090', 110))
     for top in range(36, AH - 20, 34):
         for i in range(5):
@@ -842,8 +884,8 @@ def arena_music():
                 line(img, x - 2, ny, x - 2, ny + 10, note)
             x += rnd.choice((8, 10, 12))
     # a pencilled crescendo and a coffee ring
-    line(img, 70, AH - 14, 110, AH - 18, hexc('#7a8090', 120))
-    line(img, 70, AH - 14, 110, AH - 10, hexc('#7a8090', 120))
+    line(img, 70, AH - 14, 110, AH - 18, hexc('#7a8090', 90))
+    line(img, 70, AH - 14, 110, AH - 10, hexc('#7a8090', 90))
     ring(img, 128, 160, 15, hexc('#a7743f', 60))
     ring(img, 128, 160, 14, hexc('#a7743f', 35))
     return img

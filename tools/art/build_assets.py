@@ -20,6 +20,7 @@ from PIL import Image  # noqa: E402
 import chars  # noqa: E402
 import things as T  # noqa: E402
 import twists as TW  # noqa: E402
+import props as P  # noqa: E402
 import drift  # noqa: E402
 from gen_art import logo, scale, paper, FONT, text, C  # noqa: E402
 
@@ -165,6 +166,8 @@ def main():
         thumb = os.path.join(WEB, 'maps', f'{m}_thumb.png')  # web only
         T.arena_thumb(m).save(thumb)
     for name, img in T.decor_set().items():
+        save(img, f'decor/{name}.png')
+    for name, img in P.prop_set().items():          # themed border props
         save(img, f'decor/{name}.png')
     for tid, img in TW.all_icons().items():
         save(img, f'twists/{tid}.png', web=True)

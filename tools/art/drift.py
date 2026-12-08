@@ -115,8 +115,9 @@ def kart(cid):
     rect(img, 14, 4, 1, 6, c('#bfe8ff'))           # windscreen
     put(img, 14, 4, C['white'])
     shaded_ellipse(img, 8.5, 7.0, 4.2, 4.2, base, hi, sh, spec=C['white'], outline=dk)
+    eye = c(cfg['face']) if cfg.get('face') else INK   # light eyes on a dark head
     for y in (5, 8):
-        rect(img, 10, y, 2, 1, INK)
+        rect(img, 10, y, 2, 1, eye)
     return img
 
 

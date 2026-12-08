@@ -142,6 +142,8 @@ type MockState = {
   streak: number;
   bestToday: Record<RunMode, RunResult | null>;
   profile: Profile;
+  /** Best ranked drift and brawl runs (they open Turbo and Inky). */
+  bestTimed: { drift: number; brawl: number };
   tokens: Map<string, { ranked: boolean; used: boolean; mode: RunMode }>;
   ranStreakToday: boolean;
   stickers: StickerEntry[];
@@ -154,6 +156,7 @@ const state: MockState = {
   streak: anon ? 0 : 2,
   bestToday: { hop: null, drift: null, brawl: null },
   profile: { character: 'leapkin', unlocked: unlockedFor(18, 2), bestEver: 18, longestStreak: 2 },
+  bestTimed: { drift: 0, brawl: 0 },
   tokens: new Map(),
   ranStreakToday: false,
   stickers: anon
@@ -305,7 +308,9 @@ export const mockApi: Api = {
       // Only hop moves bestEver; the streak counts every mode.
       const bestEver = timed ? state.profile.bestEver : Math.max(state.profile.bestEver, req.score);
       const longestStreak = Math.max(state.profile.longestStreak, state.streak);
-      state.profile = { ...state.profile, bestEver, longestStreak, unlocked: unlockedFor(bestEver, longestStreak) };
+      if (mode !== 'hop') state.bestTimed[mode] = Math.max(state.bestTimed[mode], req.score);
+      const unlocked = unlockedFor(bestEver, longestStreak, state.bestTimed.drift, state.bestTimed.brawl);
+      state.profile = { ...state.profile, bestEver, longestStreak, unlocked };
     }
     const newUnlocks = state.profile.unlocked.filter((c) => !before.includes(c));
     // Any finished hop run on a live day earns its sticker (practice too); drift and brawl never do.

@@ -279,8 +279,11 @@ export class CharacterSelect {
     });
     this.nameLabel.style.color = locked ? '#8a7656' : info.id === 'mochi' ? '#b59276' : style.dk;
     const unlock = charInfo(info.id).unlock;
+    const tagWasHidden = this.lockTag.hidden;
     this.lockTag.hidden = !locked;
     this.lockTag.textContent = locked && unlock ? `LOCKED: ${unlock.toUpperCase()}` : 'LOCKED';
+    // The tag takes a row: refit the hero so START stays on screen.
+    if (tagWasHidden !== this.lockTag.hidden) this.layout();
     this.rayColors = locked ? LOCKED_RAYS : RAY_COLORS[info.id];
     drawPedestal(this.pedestal, locked ? '#cdbb98' : style.base, locked ? '#a8946f' : style.sh, locked ? '#e2d2b4' : style.hi);
     drawRays(this.rays, this.rayColors, this.raysAngle);

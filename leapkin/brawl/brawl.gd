@@ -34,6 +34,7 @@ const SFX := {
 	"pick": preload("res://leapkin/drift/sfx/again.wav"),
 	"death": preload("res://leapkin/drift/sfx/death.wav"),
 	"boss": preload("res://leapkin/drift/sfx/explosion.wav"),
+	"hop": preload("res://leapkin/drift/sfx/blipSelect.wav"),
 }
 
 const GAME_TIME := 180.0
@@ -43,21 +44,28 @@ const MAX_HEARTS := 8
 const STAGES := 2             # deals per world before its boss
 const ROUNDS_PER_STAGE := 2
 const BOSS_SCORE := 10
+const STOMP_R := 13.0
+const HEART_EVERY := 16
 const MILESTONE := 25
 const SHOT_SPEED := 230.0
+# who can drop in as extras, in the order they join the run
+const KINDS := ["red", "green", "orange", "blue", "pink"]
 
 # The stickies' numbers at the start of a run. Deals change these.
 const FOES := {
-	"red": {"hp": 3, "scale": 1.0, "dash_time": 0.65, "dash_min": 100.0, "dash_max": 190.0,
+	"red": {"hp": 2, "scale": 1.0, "windup": 0.28, "dash_time": 0.55, "dash_min": 100.0, "dash_max": 190.0,
 		"dash_chase": 0.85, "dash_spread": PI / 4.0, "dash_slide": 0.0},
-	"green": {"hp": 3, "scale": 1.0, "saw_speed": 100.0, "saw_magnetism": 1.0, "saw_confusion": 0.0},
-	"pink": {"hp": 3, "scale": 1.0, "dash_time": 1.2, "dash_min": 70.0, "dash_max": 160.0,
+	"green": {"hp": 2, "scale": 1.0, "saw_speed": 105.0, "saw_magnetism": 1.0, "saw_confusion": 0.0},
+	"pink": {"hp": 3, "scale": 1.0, "windup": 0.3, "dash_time": 1.2, "dash_min": 70.0, "dash_max": 160.0,
 		"dash_chase": 0.6, "dash_spread": PI / 4.0, "dash_slide": 0.0,
 		"magic_amount": 3, "magic_spawn_time": 0.5, "magic_fire_time": 1.0,
 		"magic_angle_speed": 4.0, "magic_pause_time": 0.5},
 	"grey": {"hp": 3, "scale": 1.0},
-	"boss_saw": {"hp": 36, "scale": 1.0},
-	"boss_orbit": {"hp": 50, "scale": 1.0},
+	"blue": {"hp": 3, "scale": 1.15, "run": 34.0, "turn": 3.0, "split": 2},
+	"mini": {"hp": 1, "scale": 0.6, "run": 52.0, "turn": 4.0},
+	"orange": {"hp": 1, "scale": 1.0, "run": 46.0, "turn": 2.5, "fuse": 0.8, "boom": 1.0},
+	"boss_saw": {"hp": 20, "scale": 1.0},
+	"boss_orbit": {"hp": 28, "scale": 1.0},
 }
 
 # Your half of a deal. `can` gates a card on your hearts.
@@ -91,6 +99,10 @@ const FOE_UPS := [
 	{"id": "p_frantic", "kind": "pink", "text": "PINKS GO FRANTIC"},
 	{"id": "p_rapid", "kind": "pink", "text": "PINKS RAPID FIRE"},
 	{"id": "p_fearless", "kind": "pink", "text": "PINKS HUNT YOU"},
+	{"id": "b_triple", "kind": "blue", "text": "BLUES TEAR IN 3"},
+	{"id": "b_beefy", "kind": "blue", "text": "BLUES GET BEEFY"},
+	{"id": "o_bigbang", "kind": "orange", "text": "BIGGER BANGS"},
+	{"id": "o_sprint", "kind": "orange", "text": "BOMBERS SPRINT"},
 ]
 
 var _score := 0
@@ -113,10 +125,11 @@ var _max_hp := 3
 var _hp := 3
 var _run_speed := 82.0
 var _vampire := 0.0
-var _fire_rate := 4.0
-var _reload_time := 0.8
-var _max_ammo := 8
-var _ammo := 8
+var _fire_rate := 2.6
+var _reload_time := 1.0
+var _max_ammo := 6
+var _ammo := 6
+var _shot_life := 0.5       # how far a shot carries
 var _spread := PI / 12.0
 var _dmg := 1
 var _piercing := false
@@ -148,6 +161,11 @@ var _slow_until := 0
 var _god := false
 var _score_tween: Tween = null
 var _more_t := 3.0
+var _aim_hold := 0.0
+var _stomp := false
+var _round_t := 0.0
+var _since_heart := 0       # notes peeled since the last heart dropped
+var pickups := []
 var _more_left := 0           # stragglers still to drop in this round
 var speed_k := 1.0            # the stickies speed up as the clock runs
 
@@ -175,12 +193,13 @@ func _ready() -> void:
 	hero.position = Vector2(0, 30)
 	add_child(hero)
 	hero.set_character(Leapkin.character)
+	hero.connect("stepped", self, "_on_step")
+	hero.connect("landed", self, "_on_land")
 	Leapkin.connect("character_changed", self, "_on_character")
 
 	juice = Juice.new()
 	add_child(juice)
 	touch = Touch.new()
-	touch.stick_only = true
 	add_child(touch)
 	_build_hud()
 
@@ -192,6 +211,7 @@ func _ready() -> void:
 	touch.enabled = not _idle
 	if _idle:
 		_bot = Bot.new(self)
+		hero.show_ammo = false
 		Leapkin.emit({"type": "ready"})
 		return
 
@@ -213,7 +233,7 @@ func _ready() -> void:
 	var map_name: String = stage.MAP_NAMES.get(stage.map_id, "")
 	juice.intro(_sticky_icon(), "LEAPKIN BRAWL", "ON THE " + map_name, "BOARD: STICKIES PEELED")
 	if not OS.has_touchscreen_ui_hint():
-		stage.show_hint("ARROWS OR WASD TO MOVE", 4.0)
+		stage.show_hint("WASD TO MOVE, SPACE TO HOP", 4.0)
 	Leapkin.emit({"type": "run_start"})
 
 
@@ -332,6 +352,7 @@ func _apply_layout() -> void:
 # ------------------------------------------------------------------ the loop
 
 func _physics_process(delta: float) -> void:
+	_sweep()        # anything peeled since the last step is gone before we look at it
 	if _running or _idle:
 		_move_hero(delta)
 	for f in foes:
@@ -339,15 +360,19 @@ func _physics_process(delta: float) -> void:
 			f.step(delta, self)
 	_move_orbs(delta)
 	_move_shots(delta)
+	if _stomp:
+		_do_stomp()
+	_pickups()
 	if hero_alive():
 		_gun(delta)
 		_touches()
 	_sweep()
 	_flow(delta)
+	_sweep()
 	if not _running:
 		return
 	_time += delta
-	speed_k = 1.0 + 1.0 * clamp(_time / GAME_TIME, 0.0, 1.0)
+	speed_k = 1.1 + 1.1 * clamp(_time / GAME_TIME, 0.0, 1.0)
 	var secs := int(ceil(GAME_TIME - _time))
 	if secs != _shown_secs:
 		_shown_secs = secs
@@ -392,12 +417,48 @@ func _move_hero(delta: float) -> void:
 		v.y += Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
 	if v.length() > 1.0:
 		v = v.normalized()
-	hero.position += v * _run_speed * delta
+	var want_hop: bool = _bot.hop if _bot else Input.is_action_just_pressed("jump")
+	if want_hop and hero.can_hop() and (_running or _idle) and _state != "deal":
+		hero.hop()
+		_sfx("hop", -10.0, 0.15)
+		puff(hero.position + Vector2(0, 5))
+	hero.move = v
+	hero.position += v * _run_speed * (1.2 if hero.in_air() else 1.0) * delta
 	var lim: Vector2 = Leapkin.ARENA - Vector2(HERO_R, HERO_R)
 	hero.position.x = clamp(hero.position.x, -lim.x, lim.x)
 	hero.position.y = clamp(hero.position.y, -lim.y, lim.y)
-	hero.face(v)
 	hero.walking = v.length() > 0.2
+	if hero.walking and _aim_hold <= 0.0:
+		hero.aim_to = v.angle()
+	_aim_hold -= delta
+
+
+func _on_step() -> void:
+	puff(hero.position + Vector2(0, 5))
+
+
+# Coming down from a hop. The stomp itself waits for the next physics step.
+func _on_land() -> void:
+	_stomp = true
+
+
+# A stomp that shoves the notes around you.
+func _do_stomp() -> void:
+	_stomp = false
+	var at: Vector2 = hero.position
+	_burst(at + Vector2(0, 4), Color.white, 13.0)
+	_sfx("land", -12.0, 0.2)
+	if _idle:
+		return
+	for f in foes.duplicate():
+		if f.dead or not f.landed():
+			continue
+		var v: Vector2 = f.position - at
+		if v.length() < STOMP_R + f.r:
+			if f.boss or f.kind == "grey":
+				continue
+			f.knock = v.normalized() * 240.0
+			_damage(f, 1, v.normalized())
 
 
 # ------------------------------------------------------------------ rounds
@@ -422,11 +483,14 @@ func _flow(delta: float) -> void:
 	if _state == "fight" and _running:
 		# stragglers keep dropping in, faster as the clock runs
 		_more_t -= delta
+		_round_t += delta
+		if _more_left <= 0 and _round_t > 18.0:
+			_more_left = 1           # dawdle and they keep coming, one at a time
+			_more_t = max(_more_t, 4.0)
 		if _more_t <= 0.0 and _more_left > 0:
 			_more_left -= 1
-			_more_t = lerp(1.6, 0.8, clamp(_time / GAME_TIME, 0.0, 1.0))
-			var ks := ["red", "green", "pink"]
-			spawn_foe(ks[rolls.randi_range(0, int(min(2, _round_no / 2)))], _far_spot(), 0.0)
+			_more_t = lerp(1.3, 0.6, clamp(_time / GAME_TIME, 0.0, 1.0))
+			spawn_foe(KINDS[rolls.randi_range(0, int(min(KINDS.size() - 1, _round_no - 1)))], _far_spot(), 0.0)
 	if _state != "fight" or _pending > 0:
 		return
 	for f in foes:
@@ -438,6 +502,8 @@ func _flow(delta: float) -> void:
 			_kill(f, false)
 	_state = "wait"
 	_wait_t = 0.45
+	if hero_alive():
+		hero.cheer()
 	if _idle:
 		return
 	_rounds_left -= 1
@@ -467,7 +533,8 @@ func _start_round() -> void:
 	_round_no += 1
 	_state = "fight"
 	_more_left = 2 + _round_no / 2
-	_more_t = 2.5
+	_more_t = 2.0
+	_round_t = 0.0
 	var pool: Array = Rounds.ROUNDS[_tier()]
 	# later worlds mix in the earlier worlds' rounds, and loop harder
 	if _world > 0 and _layouts.randf() < 0.25:
@@ -476,7 +543,7 @@ func _start_round() -> void:
 	var flip_x: bool = _layouts.randf() < 0.5
 	var flip_y: bool = _layouts.randf() < 0.5
 	# every round is a little more crowded than the last
-	var extra: int = 1 + _round_no
+	var extra: int = 1 + _round_no / 2
 	var delay := 0.5
 	for u in layout:
 		var fx: float = (1.0 - u[1]) if flip_x else u[1]
@@ -484,9 +551,8 @@ func _start_round() -> void:
 		var at := Vector2((fx - 0.5) * 2.0 * (Leapkin.ARENA.x - 10.0), (fy - 0.5) * 2.0 * (Leapkin.ARENA.y - 10.0))
 		spawn_foe(str(u[0]), at, delay)
 		delay += 0.2
-	var kinds := ["red", "green", "pink"]
 	for i in extra:
-		spawn_foe(kinds[_layouts.randi_range(0, int(min(2, _round_no / 2)))], _far_spot(), delay)
+		spawn_foe(KINDS[_layouts.randi_range(0, int(min(KINDS.size() - 1, _round_no - 1)))], _far_spot(), delay)
 		delay += 0.15
 	juice.slap("ROUND %d" % _round_no, Juice.PILL_WHITE, Juice.INK, Vector2(0, -56), Juice.FONT10, 0.5)
 	_sfx("drop", -10.0)
@@ -495,12 +561,12 @@ func _start_round() -> void:
 func _idle_round() -> void:
 	_state = "fight"
 	for i in 3:
-		spawn_foe(["red", "green", "red"][i], _far_spot(), 0.4 + 0.2 * i)
+		spawn_foe(["red", "green", "orange"][i], _far_spot(), 0.4 + 0.2 * i)
 
 
 func _start_boss() -> void:
 	_state = "fight"
-	_more_left = 3 + _world * 3
+	_more_left = 2 + _world * 2
 	_more_t = 4.0
 	_stage_i = STAGES
 	_rounds_left = 1
@@ -601,6 +667,8 @@ func _target():
 		var dd: float = hero.position.distance_to(f.position) - f.r
 		if f.kind == "grey":
 			dd += 60.0   # blocks last
+		elif f.boss:
+			dd -= 12.0   # the boss first, when it's about as close
 		if dd < best_d:
 			best_d = dd
 			best = f
@@ -616,6 +684,12 @@ func _target():
 
 
 func _gun(delta: float) -> void:
+	hero.ammo = _ammo
+	hero.max_ammo = _max_ammo
+	var t = _target()
+	if t != null:
+		hero.aim_to = (t.position - hero.position).angle()
+		_aim_hold = 0.5
 	if _reload_t >= 0.0:
 		_reload_t += delta
 		hero.reload_k = clamp(_reload_t / _reload_time, 0.0, 1.0)
@@ -626,9 +700,8 @@ func _gun(delta: float) -> void:
 			_sfx("reload", -10.0)
 		return
 	_fire_cd -= delta
-	if _fire_cd > 0.0:
+	if _fire_cd > 0.0 or hero.in_air():
 		return
-	var t = _target()
 	if t == null:
 		_fire_cd = 0.0
 		# a quiet moment: top the clip up
@@ -636,19 +709,28 @@ func _gun(delta: float) -> void:
 			_reload_t = 0.0
 		return
 	var aim: float = (t.position - hero.position).angle()
+	var muzzle: Vector2 = hero.position + Vector2(0, -4) + Vector2.RIGHT.rotated(aim) * 12.0
 	for i in _per_fire:
-		var s = Things.Shot.new()
-		s.setup(false, false, 1.0)
+		var s = B.Bullet.new()
 		var a: float = aim + rolls.randf_range(-_spread / 2.0, _spread / 2.0)
 		s.vel = Vector2.RIGHT.rotated(a) * SHOT_SPEED
-		s.position = hero.position + Vector2(0, -4) + Vector2.RIGHT.rotated(a) * 5.0
-		s.scale = Vector2.ONE * _shot_scale
+		s.rotation = a
+		s.position = muzzle
+		s.big = _shot_scale
 		s.r = 2.0 * _shot_scale
+		s.life = _shot_life
 		add_child(s)
 		shots.append(s)
-	_pop(hero.position + Vector2(0, -4) + Vector2.RIGHT.rotated(aim) * 7.0, Color("facf00"), 2.5, 0.07)
+	# the empty shell pops out the back
+	var sh = B.Shell.new()
+	sh.position = hero.position + Vector2(0, -6)
+	sh.floor_y = hero.position.y + 5.0
+	sh.vel = Vector2(-cos(aim) * rand_range(20, 45), -rand_range(70, 110))
+	add_child(sh)
+	hero.fired()
 	_sfx("fire", -12.0, 0.2)
-	hero.face(Vector2.RIGHT.rotated(aim))
+	if Game.camera and _per_fire > 2:
+		Game.camera.shake(0.6)
 	_fire_cd = 1.0 / _fire_rate
 	_ammo -= 1
 	if _ammo <= 0:
@@ -698,6 +780,12 @@ func _damage(f, dmg: int, from_dir: Vector2) -> void:
 	if _vampire > 0.0 and rolls.randf() < _vampire:
 		_heal(1)
 	if f.hp <= 0:
+		if f.kind == "orange":
+			# shot down: it goes off where it stands
+			f.scored = true
+			f.light(0.3)
+			f.hurt()
+			return
 		_kill(f, true)
 		return
 	f.hurt()
@@ -725,7 +813,28 @@ func _kill(f, scored: bool) -> void:
 		s.vel = Vector2.RIGHT.rotated(rand_range(0, TAU)) * rand_range(40, 100)
 		s.col = col if i % 2 == 0 else Color.white
 		add_child(s)
+	if not f.boss and f.kind != "green":
+		# torn in two
+		for i in 2:
+			var h = B.Scrap.new()
+			h.left = i == 0
+			h.s = round(f.r)
+			h.col = col
+			h.position = f.position
+			h.vel = Vector2((-1 if i == 0 else 1) * rand_range(30, 70), -rand_range(60, 120))
+			h.spin = (-1 if i == 0 else 1) * rand_range(4, 10)
+			add_child(h)
 	f.queue_free()
+	if scored and f.kind == "blue":
+		# the two halves get up and run at you
+		var n: int = int(f.d.get("split", 2))
+		for i in n:
+			var out := Vector2.RIGHT.rotated(TAU * i / n + 0.6)
+			var m = spawn_foe("mini", f.position + out * 5.0, 0.0)
+			m.drop = 0.02
+			m.wake = 0.3
+			m.knock = out * 150.0
+			m.dir = out
 	if not scored:
 		return
 	# torn paper flutters down
@@ -744,6 +853,16 @@ func _kill(f, scored: bool) -> void:
 		if Game.camera:
 			Game.camera.shake(2.5)
 		Juice.buzz([30, 30, 60])
+	if _running and not f.boss:
+		_since_heart += 1
+		# when you're hurt, now and then a note drops a heart
+		if _hp < _max_hp and _since_heart >= HEART_EVERY:
+			_since_heart = 0
+			var pk = B.Pickup.new()
+			pk.tex = HEART_TEX
+			pk.position = f.position
+			add_child(pk)
+			pickups.append(pk)
 	if _running:
 		var before := _score
 		_score += BOSS_SCORE if f.boss else 1
@@ -756,6 +875,59 @@ func _kill(f, scored: bool) -> void:
 			pop.text = "+%d" % BOSS_SCORE
 			pop.col = Color("dc1f2c")
 			juice.add_child(pop)
+
+
+# A bomber goes off: everything in reach is hit, notes and hero alike.
+func foe_boom(f) -> void:
+	if f.dead:
+		return
+	var br: float = B.BOOM_R * float(f.d.get("boom", 1.0))
+	var at: Vector2 = f.position
+	var scored: bool = f.scored
+	_kill(f, scored)
+	_burst(at, Color("ff9a2e"), br)
+	_pop(at, Color.white, br * 0.75, 0.16)
+	_pop(at, Color("ffd23c"), br * 0.5, 0.26)
+	_sfx("boss", -9.0, 0.3)
+	if Game.camera:
+		Game.camera.shake(1.6)
+	for g in foes.duplicate():
+		if g == f or g.dead or not g.landed():
+			continue
+		var v: Vector2 = g.position - at
+		if v.length() > br + g.r:
+			continue
+		if g.kind == "orange":
+			g.scored = g.scored or scored
+			g.light(0.18)            # a chain of bangs
+		else:
+			g.knock = v.normalized() * 160.0
+			_damage(g, 2, v.normalized())
+	for o in orbs:
+		if not o.dead and o.position.distance_to(at) < br:
+			_pop_orb(o)
+	if hero_alive() and not _idle and not hero.in_air() and hero.ghost_t <= 0.0 \
+			and hero.position.distance_to(at) < br + HERO_R - 3.0:
+		_hurt()
+
+
+# A saw glances off the wall.
+func foe_bounced(f) -> void:
+	if f.kind != "green" and f.kind != "boss_saw":
+		return
+	for i in 3:
+		var s = Things.Spark.new()
+		s.position = f.position
+		s.vel = Vector2.RIGHT.rotated(rand_range(0, TAU)) * rand_range(40, 90)
+		s.col = Color("ffd23c") if i % 2 == 0 else Color.white
+		add_child(s)
+	if f.boss:
+		_sfx("land", -14.0, 0.3)
+
+
+# A little dust.
+func puff(at: Vector2) -> void:
+	_pop(at, Color(1, 1, 1, 0.45), 3.0, 0.16)
 
 
 func _pulse_score() -> void:
@@ -771,20 +943,34 @@ func _pulse_score() -> void:
 func _sweep() -> void:
 	var i := foes.size() - 1
 	while i >= 0:
-		if foes[i].dead:
+		if not is_instance_valid(foes[i]) or foes[i].dead:
 			foes.remove(i)
 		i -= 1
 	i = orbs.size() - 1
 	while i >= 0:
-		if orbs[i].dead:
+		if not is_instance_valid(orbs[i]) or orbs[i].dead:
 			orbs.remove(i)
 		i -= 1
 
 
 # ------------------------------------------------------------------ the hero
 
+func _pickups() -> void:
+	var i := pickups.size() - 1
+	while i >= 0:
+		var pk = pickups[i]
+		var got: bool = hero_alive() and pk.position.distance_to(hero.position) < 11.0
+		if got:
+			_heal(1)
+			_burst(pk.position, Color("5fcf5a"), 10.0)
+		if got or pk.life <= 0.0:
+			pk.queue_free()
+			pickups.remove(i)
+		i -= 1
+
+
 func _touches() -> void:
-	if hero.ghost_t > 0.0 or _idle:
+	if hero.ghost_t > 0.0 or _idle or hero.in_air():
 		return
 	var hr: float = HERO_R * hero.size_k
 	for f in foes:
@@ -804,6 +990,7 @@ func _touches() -> void:
 
 func _hurt() -> void:
 	hero.ghost_t = 1.0
+	hero.ouch()
 	if _god:
 		return
 	_hp -= 1
@@ -870,7 +1057,7 @@ func _deal_offer() -> Array:
 			continue
 		mine.append(c)
 	var theirs := []
-	var kinds := ["red", "green", "pink"].slice(0, int(min(2, _world)))
+	var kinds := KINDS.slice(0, int(min(KINDS.size() - 1, 1 + _world * 2)))
 	for c in FOE_UPS:
 		if kinds.has(c["kind"]) and not _foe_taken.has(c["id"]):
 			theirs.append(c)
@@ -925,12 +1112,16 @@ func _apply_hero_up(id: String) -> void:
 			_fire_rate = _slower(_fire_rate, 0.5)
 			_reload_time += 1.0
 			_spread *= 0.5
+			_shot_life *= 1.6
+			hero.gun.kind = "sniper"
 		"shotgun":
 			_fire_rate = _slower(_fire_rate, 0.5)
 			_max_ammo = int(max(int(0.34 * _max_ammo), 1))
 			_per_fire *= 8
 			_spread *= 3.0
 			_reload_time += 1.0
+			_shot_life *= 0.7
+			hero.gun.kind = "shotgun"
 		"vampire":
 			_vampire += 0.03
 		"twin":
@@ -939,6 +1130,7 @@ func _apply_hero_up(id: String) -> void:
 			_spread *= 2.0
 		"big":
 			_shot_scale *= 1.5
+			hero.gun.big *= 1.3
 		"rounded":
 			_max_hp = int(min(_max_hp + 1, MAX_HEARTS))
 			_hp = _max_hp
@@ -960,12 +1152,14 @@ func _apply_hero_up(id: String) -> void:
 			_reload_time *= 1.2
 			_shot_scale *= 0.7
 			_spread *= 2.0
+			hero.gun.kind = "smg"
 		"healthy":
 			_max_hp = int(min(_max_hp + 2, MAX_HEARTS))
 			_hp = _max_hp
 			_run_speed *= 1.1
 	_spread = min(_spread, PI * 0.9)
 	_ammo = _max_ammo
+	hero.gun.update()
 	_update_hearts()
 
 
@@ -1013,6 +1207,17 @@ func _apply_foe_up(id: String) -> void:
 			p["magic_spawn_time"] *= 0.25
 			p["magic_fire_time"] *= 0.25
 			p["magic_pause_time"] = 0.0
+		"b_triple":
+			fdata["blue"]["split"] = 3
+		"b_beefy":
+			fdata["blue"]["hp"] += 2
+			fdata["blue"]["scale"] += 0.2
+			fdata["mini"]["hp"] += 1
+		"o_bigbang":
+			fdata["orange"]["boom"] *= 1.4
+		"o_sprint":
+			fdata["orange"]["run"] *= 1.5
+			fdata["orange"]["fuse"] *= 0.8
 		"p_fearless":
 			p["dash_time"] *= 0.8
 			p["dash_chase"] = 1.0

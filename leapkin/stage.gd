@@ -23,32 +23,35 @@ const MAP_NAMES := {
 	"vinyl": "RECORD", "denim": "DENIM CASE", "starmap": "STAR CHART",
 	"circuit": "CIRCUIT BOARD", "arcade": "ARCADE CARPET", "playmat": "PLAY MAT",
 }
+# The margin round each floor is dressed to the map's theme:
+# [themed props, plain stationery]. Every themed prop is dealt once before
+# anything repeats; the stationery keeps it a desk. Art: tools/art/props.py.
 const MAP_DECOR := {
-	"mat": ["washi", "paperclip", "eraser", "star", "pencil"],
-	"notebook": ["paperclip", "star", "heart", "pencil", "smiley"],
-	"cork": ["note", "note", "button", "star", "heart"],
-	"graph": ["pencil", "eraser", "smiley", "paperclip", "washi"],
-	"kraft": ["washi", "star", "button", "heart", "note"],
-	"desk": ["coffee", "pencil", "eraser", "paperclip", "smiley"],
-	"chalk": ["eraser", "star", "smiley", "note", "pencil"],
-	"blueprint": ["pencil", "paperclip", "washi", "eraser", "coffee"],
-	"sketch": ["pencil", "heart", "star", "washi", "smiley"],
-	"nightmat": ["pencil", "eraser", "paperclip", "washi", "coffee"],
-	"slate": ["eraser", "star", "note", "smiley", "pencil"],
-	"mousepad": ["coffee", "paperclip", "button", "smiley", "washi"],
-	"griptape": ["star", "washi", "button", "heart", "eraser"],
-	"picnic": ["heart", "coffee", "star", "paperclip", "smiley"],
-	"treasure": ["star", "pencil", "button", "note", "washi"],
-	"music": ["note", "pencil", "eraser", "heart", "coffee"],
-	"vinyl": ["star", "washi", "smiley", "button", "coffee"],
-	"denim": ["button", "paperclip", "washi", "heart", "pencil"],
-	"starmap": ["star", "smiley", "note", "eraser", "washi"],
-	"boardgame": ["button", "star", "smiley", "heart", "pencil"],
-	"comic": ["pencil", "eraser", "star", "washi", "smiley"],
-	"jigsaw": ["button", "coffee", "heart", "paperclip", "note"],
-	"circuit": ["paperclip", "note", "button", "pencil", "eraser"],
-	"arcade": ["star", "smiley", "button", "heart", "washi"],
-	"playmat": ["button", "star", "eraser", "smiley", "paperclip"],
+	"mat": [["cutter", "ruler", "setsquare", "taperoll"], ["washi", "eraser", "pencil"]],
+	"notebook": [["sharpener", "crayon", "ruler", "stamp"], ["paperclip", "pencil", "heart", "smiley"]],
+	"cork": [["pushpin", "photo", "ticket", "tag"], ["star", "button", "paperclip"]],
+	"graph": [["divider", "setsquare", "ruler", "sharpener"], ["pencil", "eraser", "paperclip"]],
+	"kraft": [["taperoll", "stamp", "tag", "cutter"], ["washi", "star"]],
+	"desk": [["mug", "key", "keycap", "sharpener"], ["pencil", "paperclip", "eraser"]],
+	"chalk": [["chalk", "chalk2", "duster", "sponge", "ruler"], ["star", "smiley"]],
+	"blueprint": [["setsquare", "divider", "ruler", "mug"], ["pencil", "eraser", "washi"]],
+	"sketch": [["brush", "crayon", "inkpot", "sharpener"], ["pencil", "eraser", "heart", "washi"]],
+	"picnic": [["cherry", "fork", "sandwich", "melon"], ["heart", "star"]],
+	"treasure": [["compass", "coin", "key", "skull"], ["pencil", "washi", "star"]],
+	"music": [["quaver", "plectrum", "metronome", "headphones"], ["pencil", "eraser"]],
+	"boardgame": [["dice", "meeple", "card", "coin"], ["pencil", "star", "smiley"]],
+	"comic": [["bubble", "pow", "inkpot", "brush"], ["pencil", "eraser", "star"]],
+	"jigsaw": [["jigsaw_a", "jigsaw_b", "photo"], ["button", "paperclip", "smiley"]],
+	"nightmat": [["cutter", "ruler", "setsquare", "taperoll"], ["eraser", "pencil", "washi"]],
+	"slate": [["chalk", "chalk2", "duster", "sponge"], ["star", "eraser", "smiley"]],
+	"mousepad": [["mouse", "keycap", "headphones", "mug"], ["paperclip", "washi", "smiley"]],
+	"griptape": [["wheel", "bolt", "patch"], ["star", "washi", "smiley"]],
+	"vinyl": [["adapter45", "cassette", "headphones", "plectrum"], ["star", "washi", "quaver"]],
+	"denim": [["safetypin", "patch", "zip"], ["button", "heart", "washi"]],
+	"starmap": [["planet", "comet", "compass", "divider"], ["star", "pencil"]],
+	"circuit": [["resistor", "capacitor", "chip", "led"], ["bolt", "paperclip", "pencil"]],
+	"arcade": [["coin", "ticket", "joystick", "dpad"], ["star", "smiley", "button"]],
+	"playmat": [["car", "cone", "block", "dice"], ["button", "star", "smiley"]],
 }
 
 var map_id := "mat"
@@ -116,34 +119,117 @@ func _build_world() -> void:
 
 
 func _scatter_decor() -> void:
-	var names: Array = MAP_DECOR.get(map_id, MAP_DECOR["mat"])
-	# stickers in the 16 px margin between the floor and the window edge;
-	# along the sides long ones stand upright, along top and bottom they lie flat
+	var sets: Array = MAP_DECOR.get(map_id, MAP_DECOR["mat"])
+	var themed: Array = sets[0].duplicate()
+	var plain: Array = sets[1].duplicate()
+	themed.shuffle()
+	plain.shuffle()
+	var tex := {}
+	for id in themed + plain:
+		tex[id] = load(ART + "decor/%s.png" % id)
+	# the middle of the 16 px margin between the floor and the window edge
 	var mx: float = (Leapkin.ARENA.x + WIN.end.x) * 0.5
 	var my: float = (Leapkin.ARENA.y + WIN.end.y) * 0.5
-	var spots := [
-		[Vector2(-mx, -my), false], [Vector2(mx, -my), false], [Vector2(-mx, my), false], [Vector2(mx, my), false],
-		[Vector2(-40, -my), false], [Vector2(44, my), false], [Vector2(18, -my), false], [Vector2(-22, my), false],
-		[Vector2(-mx, -46), true], [Vector2(mx, 52), true], [Vector2(-mx, 60), true], [Vector2(mx, -66), true],
-	]
-	spots.shuffle()
-	if clear_zone.has_no_area() == false:
-		var keep := []
-		for sp in spots:
-			if not clear_zone.grow(10).has_point(sp[0]):
-				keep.append(sp)
-		spots = keep
-	var count: int = min(6 + randi() % 3, spots.size())
-	for i in count:
-		var spr := Sprite.new()
-		spr.texture = load(ART + "decor/%s.png" % names[randi() % names.size()])
-		var size: Vector2 = spr.texture.get_size()
-		var upright: bool = spots[i][1]
-		if upright and size.x > size.y or not upright and size.y > size.x:
-			spr.rotation = PI / 2 if randi() % 2 == 0 else -PI / 2
-		spr.position = spots[i][0] + Vector2(randi() % 3 - 1, randi() % 3 - 1)
-		spr.z_index = -29
-		add_child(spr)
+	var taken := []          # what is already covered (and drift's hearts)
+	if not clear_zone.has_no_area():
+		taken.append(clear_zone.grow(3))
+
+	# anchors: a chunky prop squared up in three of the four corners
+	# (sides: 0 top, 1 bottom, 2 left, 3 right; no prop twice along one side)
+	var on_side := [[], [], [], []]
+	var deck: Array = themed.duplicate()
+	var spare: Array = plain.duplicate()
+	var corners := [[Vector2(-mx, -my), 0, 2], [Vector2(mx, -my), 0, 3], [Vector2(mx, my), 1, 3], [Vector2(-mx, my), 1, 2]]
+	corners.remove(randi() % 4)
+	for corner in corners:
+		var pick := ""
+		for id in deck + spare:
+			var s: Vector2 = tex[id].get_size()
+			if min(s.x, s.y) >= 10.0 and max(s.x, s.y) <= 15.0:
+				pick = id
+				break
+		if pick != "":
+			deck.erase(pick)
+			spare.erase(pick)
+			on_side[corner[1]].append(pick)
+			on_side[corner[2]].append(pick)
+			_stick_prop(tex[pick], corner[0], false, taken)
+
+	# the four sides between the corners, cut into even cells with one prop each
+	var slots := []          # [centre, runs left-right, cell length, which side]
+	var runs := [[-mx + 12.0, mx - 12.0, -my, true], [-mx + 12.0, mx - 12.0, my, true],
+			[-my + 12.0, my - 12.0, -mx, false], [-my + 12.0, my - 12.0, mx, false]]
+	for side in runs.size():
+		var run: Array = runs[side]
+		var parts := [[run[0], run[1]]]
+		if run[3] and not clear_zone.has_no_area() and abs(run[2] - clear_zone.get_center().y) < clear_zone.size.y * 0.5 + 8.0:
+			parts = [[run[0], clear_zone.position.x - 4.0], [clear_zone.end.x + 4.0, run[1]]]
+		for part in parts:
+			var length: float = part[1] - part[0]
+			if length < 14.0:
+				continue
+			var n: int = int(max(1.0, floor(length / 64.0)))
+			for i in n:
+				var c: float = part[0] + length * (i + 0.5) / n
+				slots.append([Vector2(c, run[2]) if run[3] else Vector2(run[2], c), run[3], length / n, side])
+	slots.shuffle()
+	if slots.size() >= 8:
+		slots.resize(slots.size() - 1 - randi() % 2)      # leave a gap or two
+	deck += plain
+	for sl in slots:
+		if deck.empty():
+			deck = themed + plain
+			deck.shuffle()
+		# upright where it fits the margin, laid along it where it is too long
+		var flat: bool = sl[1]
+		var pick := ""
+		var along := 0.0
+		var quarter := false
+		for id in deck:
+			if on_side[sl[3]].has(id):
+				continue
+			var s: Vector2 = tex[id].get_size()
+			var q: bool = s.y > 15.0 if flat else s.x > 15.0
+			var a: float = s.y if q == flat else s.x
+			if a <= sl[2] - 6.0:
+				pick = id
+				along = a
+				quarter = q
+				break
+		if pick == "":
+			continue
+		deck.erase(pick)
+		on_side[sl[3]].append(pick)
+		var slack: float = max(0.0, min(9.0, (sl[2] - along) * 0.5 - 3.0))
+		var off: float = round(rand_range(-slack, slack))
+		_stick_prop(tex[pick], sl[0] + (Vector2(off, 0) if flat else Vector2(0, off)), quarter, taken)
+
+
+# One border sticker, a little askew. False (and nothing added) if it would
+# sit on something already there.
+func _stick_prop(texture: Texture, at: Vector2, quarter: bool, taken: Array) -> bool:
+	var size: Vector2 = texture.get_size()
+	if quarter:
+		size = Vector2(size.y, size.x)
+	var box := Rect2(at - size * 0.5, size).grow(2.0)
+	for r in taken:
+		if box.intersects(r):
+			return false
+	taken.append(box)
+	var spr := Sprite.new()
+	spr.texture = texture
+	spr.position = at.round()
+	var tilt := 9.0
+	if max(size.x, size.y) > 18.0:
+		tilt = 2.0
+	elif min(size.x, size.y) >= 13.0:
+		tilt = 5.0
+	spr.rotation = deg2rad(rand_range(-tilt, tilt))
+	if quarter:
+		spr.rotation += PI / 2 if randi() % 2 == 0 else -PI / 2
+	spr.z_index = -29
+	add_child(spr)
+	return true
 
 
 # ------------------------------------------------------------------ HUD

@@ -5,7 +5,7 @@ import { dayNumberFor, mapForDay, seedForDay, twistForDay } from '../../shared/d
 import { encodeTrack } from '../../shared/track.ts';
 import { brawlAllTimeBoard, brawlDayBoard, dayBoard, driftAllTimeBoard, driftDayBoard, rankOf } from './leaderboard.ts';
 import { resolvePostDay, type PostDay } from './posts.ts';
-import { loadProfile } from './profile.ts';
+import { loadProfile, setCharacter } from './profile.ts';
 import {
   HttpError,
   finishRun,
@@ -558,7 +558,29 @@ void test('brawl boards: more stickies first, then the longer run; drift boards 
   assert.deepEqual([loggedOut.brawl.triesLeft, loggedOut.brawl.bestToday, loggedOut.brawl.top3.length], [0, null, 3]);
 });
 
-void test('brawl sanity: empty track, over 3:05, more than a sticky per 50 ms, longer than real time', async () => {
+void test('a ranked brawl run with no track (the game sends none) still lands on both boards', async () => {
+  const store = memoryStore();
+  const start = at('2026-12-07T10:00:00Z');
+  const end = at('2026-12-07T10:03:00Z');
+  const s = await startRun(store, alice, hub(start), false, start, 'brawl');
+  assert.equal(s.ranked, true);
+  // Exactly what brawl emits: `track: ''`, `goal: 0`.
+  const body = parseFinish({ runToken: s.runToken, score: 64, timeMs: 151_000, goal: 0, track: '', death: [12, -30], character: 'leapkin' });
+  const f = await finishRun(store, alice, hub(end), body, end);
+  assert.deepEqual([f.mode, f.ranked, f.rank, f.score], ['brawl', true, 1, 64]);
+  const today = await leaderboardView(store, alice, hub(end), 'today', 'brawl');
+  assert.deepEqual(today.top.map((e) => [e.username, e.score, e.timeMs]), [['alice', 64, 151_000]]);
+  const all = await leaderboardView(store, alice, hub(end), 'all', 'brawl');
+  assert.deepEqual(all.top.map((e) => [e.username, e.score]), [['alice', 64]]);
+  assert.deepEqual((await initData(store, alice, hub(end), null, end)).brawl.top3.map((e) => e.username), ['alice']);
+  // Hop and drift still need their track.
+  for (const mode of ['hop', 'drift'] as const) {
+    const r = await startRun(store, alice, hub(start), false, start, mode);
+    await rejects(finishRun(store, alice, hub(end), finishBody(r.runToken, 3, 60_000, { track: '' }), end), 422);
+  }
+});
+
+void test('brawl sanity: over 3:05, more than a sticky per 50 ms, longer than real time', async () => {
   const store = memoryStore();
   const start = at('2026-12-07T10:00:00Z');
   const end = at('2026-12-07T10:05:00Z');
@@ -566,7 +588,6 @@ void test('brawl sanity: empty track, over 3:05, more than a sticky per 50 ms, l
     const s = await startRun(store, alice, hub(start), false, start, 'brawl');
     return finishRun(store, alice, hub(end), finishBody(s.runToken, kills, timeMs, extra), end);
   };
-  await rejects(tryRun(5, 60_000, { track: '' }), 422);
   await rejects(tryRun(5, 185_001), 422);
   await rejects(tryRun(201, 10_000), 422);
   const early = at('2026-12-07T10:00:30Z');
@@ -580,4 +601,52 @@ void test('brawl sanity: empty track, over 3:05, more than a sticky per 50 ms, l
   const dev: Viewer = { userId: 't2_dev', username: 'codexcorner', snoovatarUrl: '' };
   const ok = await brawl(memoryStore(), dev, start, 3700, 185_000);
   assert.deepEqual([ok.mode, ok.ranked, ok.score], ['brawl', true, 3700]);
+});
+
+// ------------------------------------------------------- per-mode characters
+
+void test('each mode opens its own character on a ranked run: kami (hop), turbo (drift), inky (brawl)', async () => {
+  const store = memoryStore();
+  const dev: Viewer = { userId: 't2_dev', username: 'codexcorner', snoovatarUrl: '' };
+  const now = at('2026-12-07T10:00:00Z');
+  const base = ['leapkin', 'puff', 'volt', 'mochi'];
+  // Just short of each bar: nothing opens.
+  assert.deepEqual((await drift(store, dev, now, 149, 170_000)).newUnlocks, []);
+  assert.deepEqual((await brawl(store, dev, now, 39, 170_000)).newUnlocks, []);
+  assert.deepEqual((await initData(store, dev, hub(now), null, now)).profile.unlocked, base);
+  assert.equal(await setCharacter(store, 't2_dev', 'turbo'), null);
+
+  const d = await drift(store, dev, now, 150, 175_000);
+  assert.deepEqual(d.newUnlocks, ['turbo']);
+  const b = await brawl(store, dev, now, 40, 175_000);
+  assert.deepEqual(b.newUnlocks, ['inky']);
+  // Only once, and a worse run later takes nothing away.
+  assert.deepEqual((await brawl(store, dev, now, 12, 60_000)).newUnlocks, []);
+  assert.deepEqual((await initData(store, dev, hub(now), null, now)).profile.unlocked, [...base, 'turbo', 'inky']);
+  assert.equal((await setCharacter(store, 't2_dev', 'inky'))?.character, 'inky');
+  assert.equal((await loadProfile(store, 't2_dev')).character, 'inky');
+  // The pick rides on the next run's board row.
+  const s = await startRun(store, dev, hub(now), false, now, 'brawl');
+  assert.equal(s.config.character, 'inky');
+  const end = new Date(now.getTime() + 61_000);
+  const body = parseFinish({ runToken: s.runToken, score: 41, timeMs: 60_000, goal: 0, track: '', death: [0, 0], character: 'inky' });
+  await finishRun(store, dev, hub(end), body, end);
+  assert.equal((await leaderboardView(store, dev, hub(end), 'today', 'brawl')).top[0]?.character, 'inky');
+
+  // Hop: 35 gems opens Kami (25 opened Duke on the way).
+  const h = await play(store, dev, now, 35, 60_000);
+  assert.deepEqual(h.newUnlocks, ['duke', 'kami']);
+  // No new keys on the user: the timed bests come from the all-time boards.
+  assert.deepEqual(Object.keys(await store.hGetAll('user:t2_dev')).sort(), ['bestEver', 'character', 'lastDay', 'longestStreak', 'streak']);
+});
+
+void test('practice runs never open a character', async () => {
+  const store = memoryStore();
+  const now = at('2026-12-07T10:00:00Z');
+  for (const [mode, score] of [['drift', 400], ['brawl', 90], ['hop', 60]] as const) {
+    const p = await startRun(store, alice, hub(now), true, now, mode);
+    const f = await finishRun(store, alice, hub(now), finishBody(p.runToken, score, 170_000), now);
+    assert.deepEqual([f.ranked, f.newUnlocks], [false, []]);
+  }
+  assert.deepEqual((await initData(store, alice, hub(now), null, now)).profile.unlocked, ['leapkin', 'puff', 'volt', 'mochi']);
 });

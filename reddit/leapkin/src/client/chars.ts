@@ -14,6 +14,9 @@ export const CHAR_STYLE: Record<CharacterId, CharStyle> = {
   mochi: { base: '#fff3e6', hi: '#ffffff', sh: '#ead2bd', dk: '#b59276' },
   duke: { base: '#6d6fe0', hi: '#a9abff', sh: '#4a4cb8', dk: '#2e3080' },
   ember: { base: '#ff8a3d', hi: '#ffd08a', sh: '#e0561f', dk: '#a83a12' },
+  kami: { base: '#6fd0ff', hi: '#d4f3ff', sh: '#2f9fe0', dk: '#1b6aa8' },
+  turbo: { base: '#f2473f', hi: '#ff9a8a', sh: '#c22a30', dk: '#8a1a24' },
+  inky: { base: '#4a4560', hi: '#8d86a8', sh: '#2f2b42', dk: '#1b1828' },
 };
 
 /** Ray colours per character (Mochi is white, so its rays borrow a warm cream). */
@@ -24,6 +27,9 @@ export const RAY_COLORS: Record<CharacterId, [string, string]> = {
   mochi: ['#f5dcc4', '#fff3e6'],
   duke: ['#a9abff', '#cfd0ff'],
   ember: ['#ffb27a', '#ffd08a'],
+  kami: ['#a6e2ff', '#d4f3ff'],
+  turbo: ['#ff9a8a', '#ffc4ba'],
+  inky: ['#b3adc9', '#d3cfe3'],
 };
 
 export const ROSTER: readonly CharacterInfo[] = CHARACTERS;

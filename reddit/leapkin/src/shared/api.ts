@@ -11,7 +11,16 @@
 // Contract A: page <-> Godot
 // ---------------------------------------------------------------------------
 
-export type CharacterId = 'leapkin' | 'puff' | 'volt' | 'mochi' | 'duke' | 'ember';
+export type CharacterId =
+  | 'leapkin'
+  | 'puff'
+  | 'volt'
+  | 'mochi'
+  | 'duke'
+  | 'ember'
+  | 'kami'
+  | 'turbo'
+  | 'inky';
 
 /**
  * Which game a run plays: the hopping game, Leapkin Drift (a car that drifts

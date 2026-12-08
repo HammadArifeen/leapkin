@@ -76,30 +76,50 @@ heal. You have 5 hearts. Last 3:00 if you can. The drift board ranks bugs
 squashed.
 
 **Brawl (Leapkin Brawl):** tap SWITCH MODE again for a top-down arena brawl
-on the dark tracks. Drag the joystick to walk; your critter shoots the
-nearest sticky note by itself, 8 shots and then a short reload. Rogue sticky
-notes drop in round after round: red ones dash at you, green ones bounce
-round like saws and home in, pink wizards conjure a ring of ink blobs and
-fling them. Every second round you pick one of two deals: a power-up for you
-and, on the same card in red, a power-up for the stickies (13 of each). A
-boss pad guards each world, and later worlds bring both bosses. You have 3
-hearts; beating a boss heals 2. A run lasts 3:00 at most. The brawl board
-ranks stickies peeled.
+on the dark tracks. Drag the joystick to walk; your critter carries a toy
+blaster that aims at the nearest sticky note and fires by itself, 6 shots
+and then a 1 second reload. Shots only carry so far, so where you stand
+matters. Tap HOP to jump: in the air nothing can touch you, but you can't
+shoot, and you land with a stomp that shoves nearby notes back and dings
+them. Rogue sticky notes drop in round after round, with a new kind joining
+in each of the first five rounds: red ones dash at you, green saw stickers
+bounce off the walls and home in, orange bombers light a fuse when they get
+close, blue folders tear into two small runners when peeled, and pink
+wizards conjure a ring of ink blobs and fling them. Shoot a bomber and it
+goes off where it stands, hurting the notes round it, so bangs can chain.
+Every second round you pick one of two deals: a power-up for you (13 in
+all) and, on the same card in red, a power-up for the stickies (17 in all).
+A boss pad guards each world, and later worlds bring both bosses. You have 3
+hearts; beating a boss heals 2, and when you are hurt a peeled note now and
+then drops a heart. A run lasts 3:00 at most. The brawl board ranks stickies
+peeled.
 
 **Every day:** the same seeded day for everyone, 3 ranked tries per mode,
-Today and All-time boards per mode, streaks, a sticker book, character
-unlocks, and sharing your result as a comment.
+Today and All-time boards per mode, streaks, a sticker book, 9 characters
+(5 to earn, one of them in each mode), and sharing your result as a comment.
 
 ## Features
 
 ### Hop
 
-- The look: pixel-art "sticker board" style, 6 characters with
+- The look: pixel-art "sticker board" style, 9 characters with
   their own animations, 15 detailed desk maps (cutting mat, notebook, cork
   board, graph paper, kraft box, wood desk, chalkboard, blueprint,
   sketchbook, picnic cloth, treasure map, sheet music, board game, comic
   page, jigsaw), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
   hazard tape, pinwheels, starburst blasts).
+- A border themed to each map: 58 small prop stickers across the 25 maps
+  (a compass, key and coin round the treasure map, dice and meeples round
+  the board game, chalk and a duster round the chalkboard), placed on
+  purpose instead of scattered at random: a chunky prop in the corners and
+  one per stretch of each side. The sketchbook, picnic cloth and sheet music
+  floors were redrawn for a clearer theme and a calmer centre.
+- 9 characters, all cosmetic. Leapkin, Puff, Volt and Mochi are open from
+  the start; Duke takes a best hop run of 25 gems and Ember a 3-day streak.
+  Three more are earned with a ranked run, one in each mode: Kami in a paper
+  hat (35 gems in one hop run), Turbo in a racing helmet (150 bugs in one
+  drift run) and Inky the ink-blot ninja (40 stickies in one brawl run). All
+  nine play in all three modes.
 - Ambient life round every desk: drifting dust, an ant walking the margin,
   a pencil shaving that rolls, a paper plane crossing now and then,
   twinkling stars on the star chart, a blinking LED on the circuit board.
@@ -138,7 +158,11 @@ unlocks, and sharing your result as a comment.
   (night mat, slate, mouse pad, grip tape, record, denim case, star chart,
   circuit board, arcade carpet, play mat), shared with Brawl, a random one
   each run, so the bugs, your yellow boost and white hits always read.
-  16-direction karts for all 6 characters, four kinds of
+  Each track's border is themed to it: resistors and LEDs round the circuit
+  board, tokens and tickets round the arcade carpet, toy cars and cones
+  round the play mat. The night mat, slate, mouse pad and arcade carpet
+  floors were redrawn for a clearer theme and a calmer centre.
+  16-direction karts for all 9 characters, four kinds of
   side-view doodle bug, one colour each (red mites, orange skitters, violet
   armoured beetles, magenta spitters and their goo), gumballs,
   starburst booms, zigzag zaps, fading tyre scuffs and squash stains, gift
@@ -170,21 +194,43 @@ unlocks, and sharing your result as a comment.
 ### Brawl
 
 - A top-down arena brawl on the ten dark tracks: walk with the joystick (or
-  arrows / WASD) while your critter shoots the nearest sticky note by
-  itself, 8 shots and then a short reload.
-- Three kinds of rogue sticky note: red ones dash at you, green ones bounce
-  round like saws and home in, pink wizards conjure a ring of ink blobs and
-  fling them. Stragglers keep dropping in during a round and everything
-  speeds up as the clock runs.
+  arrows / WASD) while your critter's toy blaster aims at the nearest sticky
+  note and fires by itself. 6 shots, then a 1 second reload, and shots only
+  carry so far, so position matters.
+- The blaster kicks back when it fires, spits a shell and twirls on reload.
+  Ammo pips sit under the critter, and a reload bar takes their place while
+  it reloads. The blaster changes shape with your deals (shotgun, sniper,
+  rapid fire).
+- The HOP button works here too (Space on desktop). A hop puts you in the
+  air for a moment: nothing can touch you, but you can't shoot, and landing
+  is a stomp that shoves nearby notes back and dings them. There is a short
+  cooldown.
+- The critter has a proper walk cycle, a lean, dust at its feet, a hurt face
+  and a little cheer when a round is cleared.
+- Five kinds of rogue sticky note, joining one at a time over the first five
+  rounds. Red dashers show a "!" and shake before they dash, and leave
+  after-images. Green saw stickers bounce round, spark off the walls and
+  home in. Orange bombers walk at you, light a fuse when close (a red ring
+  shows the reach) and go off; shoot one and it goes off where it stands,
+  hurting other notes too, so bangs can chain. Blue folders walk at you and
+  tear into two small runners when peeled. Pink wizards wear a hat and wave
+  a wand that glows while they conjure a ring of ink blobs to fling.
+- Every note has feet that scurry, eyes that follow you, brows, a mouth,
+  squash and stretch, and tears in two when peeled.
+- Stragglers drop in during a round and keep coming if you dawdle, and
+  everything speeds up as the clock runs.
 - Deals every second round: two cards, each with a power-up for you
   (shotgun, sniper, piercing, twin or triple shot, vampire, tanky, speedy
-  and more, 13 in all) and, in red, a power-up for the stickies (13 of
-  those: reds get beefy, greens go wild, pinks rapid fire...).
-- A boss pad guards each world: a spinning saw pad that speeds up as it's
-  hurt and calls in reds, and an orbit pad that rings itself with blobs and
-  fires them. Worlds get tougher; later ones bring both bosses.
-- 3 hearts: touching a note or a blob costs one, and beating a boss heals 2.
-  A run lasts 3:00 at most.
+  and more, 13 in all) and, in red, a power-up for the stickies (17 of
+  those: reds get beefy, greens go wild, pinks rapid fire, blues tear in 3,
+  bigger bangs...).
+- A boss pad guards each world: a spinning saw pad that speeds up, reddens
+  and cracks as it's hurt and calls in reds, and a one-eyed wizard pad that
+  rings itself with blobs and fires them. Worlds get tougher; later ones
+  bring both bosses.
+- 3 hearts: touching a note, a blob or a bang costs one, and beating a boss
+  heals 2. When you are hurt, now and then a peeled note drops a heart you
+  can walk over. A run lasts 3:00 at most.
 - 23 hand-laid rounds. Notes, bosses and blobs are drawn in code in the same
   1 px sticker style.
 - Its own daily: the same deals for everyone, 3 ranked brawl tries, Today
@@ -208,7 +254,8 @@ unlocks, and sharing your result as a comment.
   streaks, stickers, ghosts and death stamps; the Devvit scheduler creates the daily
   post; realtime relays live positions.
 - **Art:** all sprites, maps, UI pieces and the pixel font are generated by
-  Python scripts, so the style stays consistent and is easy to tweak.
+  Python scripts, so the style stays consistent and is easy to tweak. The
+  props round each map come from `tools/art/props.py`.
 
 ## Challenges
 
@@ -230,6 +277,9 @@ unlocks, and sharing your result as a comment.
   the run, and hearts are rare: the autopilot wrecks in a minute or so, so
   lasting 3:00 takes real skill. Brawl has a test-only bot of its own for
   the same balance checks.
+- Ranked Brawl runs were not reaching the boards at first: the server wanted
+  a ghost track, and Brawl doesn't record one. That is fixed, with a test,
+  and a run that fails to save now says why on the result card.
 
 ## What's next
 

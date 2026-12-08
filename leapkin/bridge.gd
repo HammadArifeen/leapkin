@@ -10,7 +10,7 @@ const DEFAULT_TWIST := {
 	"gemCount": 1, "startDelay": 0.0, "gemDrift": 0.0,
 	"magnet": 0.0, "grip": 1.0, "wind": 0.0, "size": 1.0, "paint": 0, "bounce": 0,
 }
-const CHARACTERS := ["leapkin", "puff", "volt", "mochi", "duke", "ember"]
+const CHARACTERS := ["leapkin", "puff", "volt", "mochi", "duke", "ember", "kami", "turbo", "inky"]
 # Game modes: hop (dodge-and-grab), drift (a drift shooter) and brawl (an arena brawl). The page picks one; each has its own scene, tries and boards.
 const SCENES := {"hop": "res://game/Level.tscn", "drift": "res://leapkin/drift/Drift.tscn",
 	"brawl": "res://leapkin/brawl/Brawl.tscn"}
@@ -26,6 +26,7 @@ const MUSIC_DB := -9.0
 const PAINT := {
 	"leapkin": Color("ffc93c"), "puff": Color("ff8fc0"), "volt": Color("5fe39c"),
 	"mochi": Color("b99cff"), "duke": Color("6d6fe0"), "ember": Color("ff8a3d"),
+	"kami": Color("6fd0ff"), "turbo": Color("f2473f"), "inky": Color("4a4560"),
 }
 
 # Arena geometry. The floor is tall so it fills a phone held upright. Hazard

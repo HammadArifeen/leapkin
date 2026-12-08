@@ -12,7 +12,7 @@ import {
   type RunStartResponse,
   type TimedMode,
 } from '../../shared/api.ts';
-import { isCharacterId, unlockedFor } from '../../shared/characters.ts';
+import { isCharacterId } from '../../shared/characters.ts';
 import { dayConfigParts, dayInfo, goalCap } from '../../shared/days.ts';
 import { decodeTrack } from '../../shared/track.ts';
 import { addStamp, saveGhost, touchRecent } from './ghosts.ts';
@@ -34,7 +34,7 @@ import {
   type BoardMeta,
 } from './leaderboard.ts';
 import type { PostDay } from './posts.ts';
-import { loadProfile, saveProfile, type StoredProfile } from './profile.ts';
+import { loadProfile, saveProfile, unlockedOf, type StoredProfile } from './profile.ts';
 import { awardSticker } from './stickers.ts';
 import type { Store } from './store.ts';
 import { applyRankedRun, currentStreak } from './streak.ts';
@@ -276,7 +276,8 @@ const unrankedTimedResult = async (
 /** Throws 422 when a ranked run's numbers can't be real. */
 const checkSanity = (mode: RunMode, input: FinishInput, startedAt: number, now: Date): void => {
   const { score, timeMs, track } = input;
-  if (decodeTrack(track).length === 0) throw new HttpError(422, 'Run has no track');
+  // Brawl records no track (the game sends ''); hop's is its ghost and drift always has one.
+  if (mode !== 'brawl' && decodeTrack(track).length === 0) throw new HttpError(422, 'Run has no track');
   if (isTimed(mode)) {
     if (timeMs > DRIFT_RUN_MS + CLOCK_SLACK_MS) throw new HttpError(422, `A ${mode} run lasts 3:00 at most`);
     if (score > timeMs / MS_PER_KILL_MIN)
@@ -365,7 +366,7 @@ export const finishRun = async (
   checkSanity(mode, input, Number(run.at), now);
 
   const profile = await loadProfile(store, userId);
-  const unlockedBefore = unlockedFor(profile.bestEver, profile.longestStreak);
+  const unlockedBefore = unlockedOf(profile);
   const character =
     isCharacterId(input.character) && unlockedBefore.includes(input.character)
       ? input.character
@@ -377,16 +378,17 @@ export const finishRun = async (
   const hop = isTimed(mode) ? null : await submitHop(store, pd, ranked, input, now);
   const board = isTimed(mode) ? await submitTimed(store, mode, ranked, input) : (hop?.board ?? dayBoard(day));
 
-  // Every mode keeps the day streak going; only hop moves bestEver (and its unlocks).
+  // Every mode keeps the day streak going. Each mode's best run opens its own
+  // character: bestEver is hop's; drift's and brawl's bests live on their boards.
   const next: StoredProfile = {
     ...profile,
     ...applyRankedRun(profile, day),
     bestEver: hop ? hop.bestEver : profile.bestEver,
+    bestDrift: mode === 'drift' ? Math.max(profile.bestDrift, score) : profile.bestDrift,
+    bestBrawl: mode === 'brawl' ? Math.max(profile.bestBrawl, score) : profile.bestBrawl,
   };
   await saveProfile(store, userId, next);
-  const newUnlocks = unlockedFor(next.bestEver, next.longestStreak).filter(
-    (c) => !unlockedBefore.includes(c)
-  );
+  const newUnlocks = unlockedOf(next).filter((c) => !unlockedBefore.includes(c));
 
   const rank = await rankOf(store, board, userId);
   const total = await store.zCard(board.board);

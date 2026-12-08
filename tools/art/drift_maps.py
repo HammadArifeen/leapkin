@@ -57,8 +57,8 @@ def frame_line(img, inset, col, dash=None):
 # ------------------------------------------------------------------ tracks
 
 def arena_nightmat():
-    """A black self-healing cutting mat: a faint grid, a ruler along two
-    edges, a protractor circle in the middle."""
+    """A black self-healing cutting mat: a faint grid, rulers along the edges,
+    an angle fan in one corner, old knife scars, and a clear middle."""
     rnd = random.Random(41)
     img = fill('#22262e')
     noise(img, rnd, 900, [hexc('#262a33'), hexc('#1f232a')])
@@ -69,49 +69,96 @@ def arena_nightmat():
                 img.putpixel((x, y), major)
             elif x % 8 == 0 or y % 8 == 0:
                 img.putpixel((x, y), minor)
+    # knife scars: short straight cuts, mostly near the edges where work gets trimmed
+    for _ in range(9):
+        if rnd.random() < 0.5:
+            x, y = rnd.choice((rnd.randrange(8, 34), rnd.randrange(AW - 34, AW - 8))), rnd.randrange(30, AH - 30)
+        else:
+            x, y = rnd.randrange(20, AW - 20), rnd.choice((rnd.randrange(12, 40), rnd.randrange(AH - 44, AH - 16)))
+        a = rnd.choice((0.0, 0.2, 1.4, 1.57, 0.78, 2.4))
+        n = rnd.randrange(8, 20)
+        line(img, x, y, x + math.cos(a) * n, y + math.sin(a) * n, hexc('#3a4050'))
+        line(img, x + 1, y + 1, x + 1 + math.cos(a) * n, y + 1 + math.sin(a) * n, hexc('#191c22'))
     tick = hexc('#ffffff', 46)
     for x in range(4, AW - 3, 4):
         n = 4 if x % 20 == 0 else 2
         line(img, x, 1, x, n, tick)
+        line(img, x, AH - 2, x, AH - 1 - n, hexc('#ffffff', 30))
     for y in range(4, AH - 3, 4):
         n = 4 if (y - 4) % 20 == 0 else 2
         line(img, 1, y, n, y, tick)
+        line(img, AW - 2, y, AW - 1 - n, y, hexc('#ffffff', 30))
     for i, x in enumerate(range(40, AW - 8, 40)):
         text(img, str(i + 1), x + 2, 6, hexc('#ffffff', 34))
-    # protractor circle and a 45 degree guide
-    faint = hexc('#ffffff', 20)
-    ring(img, 80, 104, 34, faint, dash=(3, 3))
-    ring(img, 80, 104, 3, faint)
-    line(img, AW - 54, AH - 3, AW - 3, AH - 54, faint, dash=(4, 3))
+    for i, y in enumerate(range(64, AH - 30, 40)):
+        text(img, str(i + 1), 6, y + 2, hexc('#ffffff', 34))
+    # the angle fan out of the bottom left corner, with its arcs
+    faint = hexc('#ffffff', 22)
+    ox, oy = 8, AH - 9
+    for deg in (30, 45, 60):
+        a = math.radians(deg)
+        line(img, ox, oy, ox + math.cos(a) * 62, oy - math.sin(a) * 62, faint, dash=(4, 3))
+        text(img, str(deg), ox + math.cos(a) * 68 - 4, oy - math.sin(a) * 68 - 4, hexc('#ffffff', 30))
+    ring(img, ox, oy, 30, faint, -math.pi / 2, 0)
+    ring(img, ox, oy, 50, faint, -math.pi / 2, 0, dash=(3, 3))
+    line(img, ox, oy, ox + 62, oy, faint)
+    line(img, ox, oy, ox, oy - 62, faint)
+    # paper-size corner marks and the maker's line
+    mark = hexc('#ffffff', 36)
+    for (x, y, sx, sy) in ((18, 18, 1, 1), (AW - 19, 18, -1, 1), (AW - 19, AH - 19, -1, -1)):
+        line(img, x, y, x + sx * 7, y, mark)
+        line(img, x, y, x, y + sy * 7, mark)
+    text(img, 'A4', AW - 34, 22, hexc('#ffffff', 30))
+    text(img, 'SELF HEALING', AW - 86, AH - 16, hexc('#ffffff', 26))
+    # a registration cross in the middle
+    line(img, 76, 104, 84, 104, faint)
+    line(img, 80, 100, 80, 108, faint)
     return img
 
 
 def arena_slate():
-    """A dark slate: chalk dust, a half-wiped practice loop, a chequered start."""
+    """A dark slate with a practice track chalked on it: two kerbs, a dashed
+    racing line, a chequered start, lap tallies, and the sweep of the duster."""
     rnd = random.Random(43)
     img = fill('#1e2a26')
-    noise(img, rnd, 2400, [hexc('#22302b'), hexc('#1b2622'), hexc('#25342e')])
-    for _ in range(8):
-        disc(img, rnd.randrange(12, AW - 12), rnd.randrange(12, AH - 12), rnd.randrange(12, 28), rnd.randrange(7, 14),
-             hexc('#ffffff', 5))
-    for _ in range(4):
-        cx, cy = rnd.randrange(24, AW - 24), rnd.randrange(24, AH - 24)
-        ring(img, cx, cy, rnd.randrange(10, 20), hexc('#ffffff', 16), rnd.random() * 3, rnd.random() * 3 + 2.2)
-    chalk = hexc('#f4f1e6', 30)
-    ellipse(img, 80, 104, 58, 78, chalk, dash=(5, 3))
-    ellipse(img, 80, 104, 30, 48, chalk, dash=(5, 3))
-    # chequered start across the loop's bottom
-    for i in range(4):
+    noise(img, rnd, 1700, [hexc('#22302b'), hexc('#1b2622'), hexc('#243229')])
+    # where the duster went: broad faint swipes
+    for (x0, y0, half, reach) in ((-10, 40, 20, 150), (30, 150, 16, 130), (90, 0, 13, 110)):
+        for y in range(AH):
+            for x in range(AW):
+                u = (x - x0) * 0.8 + (y - y0) * 0.6
+                v = abs((x - x0) * 0.6 - (y - y0) * 0.8)
+                if v < half and 0 <= u <= reach:
+                    blend(img, x, y, hexc('#ffffff', 5))
+    chalk = hexc('#f4f1e6', 34)
+    faint = hexc('#f4f1e6', 17)
+    ellipse(img, 80, 104, 66, 88, chalk)
+    ellipse(img, 80, 104, 36, 56, chalk)
+    ellipse(img, 80, 104, 51, 72, faint, dash=(4, 5))
+    # chequered start across the right-hand straight
+    for i in range(9):
         for j in range(2):
             if (i + j) % 2 == 0:
-                box(img, 110 + i * 3 - 2, 104 + j * 3 - 2, 3, 3, hexc('#f4f1e6', 36))
-    text(img, 'LAP 1', 8, AH - 12, hexc('#f4f1e6', 30))
+                box(img, 118 + i * 3, 101 + j * 3, 3, 3, hexc('#f4f1e6', 38))
+    # which way round: chevrons on the left-hand straight
+    for k in range(3):
+        poly(img, [(24, 94 + k * 9), (29, 99 + k * 9), (34, 94 + k * 9)], faint, closed=False)
+    # lap tallies and labels, tucked in the corners
+    for i in range(4):
+        line(img, 8 + i * 3, 8, 8 + i * 3, 16, chalk)
+    line(img, 6, 15, 19, 9, chalk)
+    line(img, 24, 8, 24, 16, chalk)
+    text(img, 'LAP 1', 8, AH - 13, hexc('#f4f1e6', 32))
+    text(img, 'GO', AW - 20, 8, hexc('#f4f1e6', 26))
+    # the slate's bevelled edge
+    frame_line(img, 0, hexc('#2c3b35'))
+    frame_line(img, 1, hexc('#17201d'))
     return img
 
 
 def arena_mousepad():
-    """A purple-black gaming mouse pad: woven speckle, two racing stripes,
-    a stitched rim."""
+    """A purple-black gaming mouse pad: woven cloth, a printed honeycomb that
+    fades out toward the middle (where the mouse lives), a stitched rim."""
     rnd = random.Random(47)
     img = fill('#25212e')
     for y in range(AH):
@@ -119,29 +166,36 @@ def arena_mousepad():
             if (x + y * 3) % 5 == 0:
                 img.putpixel((x, y), hexc('#272231'))
     noise(img, rnd, 900, [hexc('#2a2535'), hexc('#221e2a')])
-    stripe = hexc('#ffffff', 6)
-    # two diagonal stripes from the lower left to the upper right
-    for off, w in ((-26, 9), (-8, 4)):
-        for y in range(AH):
-            x0 = int((AH - y) * 0.62) + off
-            for x in range(x0, x0 + w):
-                blend(img, x, y, stripe)
-    text(img, 'LEAPKIN', AW - 52, AH - 22, hexc('#ffffff', 18))
-    text(img, 'GP', AW - 52, AH - 14, hexc('#ffffff', 12))
-    # a printed contour pattern fanning out of one corner, and the frog mark
-    topo = hexc('#2f293c')
-    for i, r in enumerate(range(26, 150, 13)):
-        ellipse(img, 150 + (i % 2) * 3, 18, r, r * 1.15, topo, dash=(9, 3) if i % 3 else None)
+    # honeycomb print: strongest in the corners, gone by the middle
+    keep_out = ((AW - 58, AH - 30, AW, AH), (0, 0, 36, 36), (0, AH - 22, 28, AH))
+    R = 9.0
+    col_step, row_step = R * 1.5, R * math.sqrt(3)
+    for ci in range(-1, int(AW / col_step) + 2):
+        for ri in range(-1, int(AH / row_step) + 2):
+            hx = ci * col_step
+            hy = ri * row_step + (row_step / 2 if ci % 2 else 0)
+            if any(x0 - R <= hx <= x1 + R and y0 - R <= hy <= y1 + R for (x0, y0, x1, y1) in keep_out):
+                continue
+            d = math.hypot((hx - 80) / 80.0, (hy - 104) / 104.0)
+            a = int(min(46, max(0.0, d - 0.62) * 95))
+            if a < 4:
+                continue
+            pts = [(hx + math.cos(k * math.tau / 6) * R, hy + math.sin(k * math.tau / 6) * R) for k in range(6)]
+            poly(img, pts, hexc('#8f7cff', a))
     for y in range(AH):                                   # where the mouse has worn it smooth
         for x in range(AW):
-            d = math.hypot((x - 92) / 34.0, (y - 126) / 42.0)
+            d = math.hypot((x - 84) / 36.0, (y - 112) / 46.0)
             if d < 1:
-                blend(img, x, y, hexc('#ffffff', int(7 * (1 - d))))
-    ring(img, 20, 22, 7, hexc('#ffffff', 16))
-    ring(img, 16, 16, 3, hexc('#ffffff', 16))
-    ring(img, 24, 16, 3, hexc('#ffffff', 16))
-    line(img, 17, 24, 23, 24, hexc('#ffffff', 16))
-    text(img, 'XL', 10, AH - 14, hexc('#ffffff', 12))
+                blend(img, x, y, hexc('#ffffff', int(6 * (1 - d))))
+    # the maker's marks
+    text(img, 'LEAPKIN', AW - 52, AH - 22, hexc('#ffffff', 22))
+    text(img, 'GP', AW - 52, AH - 14, hexc('#b9a8ff', 30))
+    line(img, AW - 38, AH - 11, AW - 10, AH - 11, hexc('#b9a8ff', 26))
+    ring(img, 20, 22, 7, hexc('#ffffff', 18))
+    ring(img, 16, 16, 3, hexc('#ffffff', 18))
+    ring(img, 24, 16, 3, hexc('#ffffff', 18))
+    line(img, 17, 24, 23, 24, hexc('#ffffff', 18))
+    text(img, 'XL', 10, AH - 14, hexc('#ffffff', 14))
     frame_line(img, 2, hexc('#5b526b', 150), dash=(3, 2))
     return img
 
@@ -358,7 +412,9 @@ def arena_arcade():
         if any(math.hypot(x - px, y - py) < 22 for (px, py) in placed):
             continue
         placed.append((x, y))
-        col = hexc(rnd.choice(inks), rnd.choice((150, 180, 210)))
+        # bright at the walls, worn dim down the middle where the play is
+        far = math.hypot((x - 80) / 80.0, (y - 104) / 104.0)
+        col = hexc(rnd.choice(inks), int(rnd.choice((150, 180, 210)) * min(1.0, max(0.3, far * 1.25 - 0.2))))
         kind = len(placed) % 6
         a = rnd.random() * math.tau
         if kind == 0:                                     # triangle

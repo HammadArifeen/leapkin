@@ -1,4 +1,4 @@
-"""Leapkin characters: six bean-folk drawn as 1 px pixel stickers.
+"""Leapkin characters: nine bean-folk drawn as 1 px pixel stickers.
 
 Each character is a sheet of 24x24 frames:
   row 0  idle    8 frames  (breathe, blink, personality beat)
@@ -19,8 +19,13 @@ CHARACTERS = {
     'mochi': dict(name='Mochi', base='#fff3e6', hi='#ffffff', sh='#ead2bd', dk='#b59276', feet='#ead2bd', feature='ears'),
     'duke': dict(name='Duke', base='#6d6fe0', hi='#a9abff', sh='#4a4cb8', dk='#2e3080', feet='#4a4cb8', feature='crown'),
     'ember': dict(name='Ember', base='#ff8a3d', hi='#ffd08a', sh='#e0561f', dk='#a83a12', feet='#e0561f', feature='flame'),
+    # One earned in each mode: a paper-hat folder (hop), a helmeted racer (drift), an ink-blot ninja (brawl).
+    'kami': dict(name='Kami', base='#6fd0ff', hi='#d4f3ff', sh='#2f9fe0', dk='#1b6aa8', feet='#2f9fe0', feature='paperhat'),
+    'turbo': dict(name='Turbo', base='#f2473f', hi='#ff9a8a', sh='#c22a30', dk='#8a1a24', feet='#c22a30', feature='helmet'),
+    'inky': dict(name='Inky', base='#4a4560', hi='#8d86a8', sh='#2f2b42', dk='#1b1828', feet='#2f2b42', feature='ninja',
+                 face='#fff3e6'),
 }
-ORDER = ['leapkin', 'puff', 'volt', 'mochi', 'duke', 'ember']
+ORDER = ['leapkin', 'puff', 'volt', 'mochi', 'duke', 'ember', 'kami', 'turbo', 'inky']
 
 INK = C['ink']
 WHITE = C['white']
@@ -39,6 +44,8 @@ def draw(cid, p):
     """Draw one character pose on a 21x21 canvas, then stickerize to 24x24."""
     cfg = CHARACTERS[cid]
     base, hi, sh, dk, feetc = (_c(cfg[k]) for k in ('base', 'hi', 'sh', 'dk', 'feet'))
+    # Eyelids and mouth are ink, or a light colour on a dark body.
+    face = _c(cfg['face']) if cfg.get('face') else INK
     img = new(BASE, BASE)
     cx = 10.5 + p['lean'] * 0.5
     ground = 20 + p['dy']
@@ -68,13 +75,13 @@ def draw(cid, p):
             py = ey - 1 + (1 if ly > 0 else 0) + (0 if ly < 0 else 0)
             rect(img, px, py + (1 if ly >= 0 else 0), 1, 2 if ly >= 0 else 2, INK)
         elif e == 'blink':
-            rect(img, ex - 1, ey + 1, 2, 1, INK)
+            rect(img, ex - 1, ey + 1, 2, 1, face)
         elif e == 'happy':
-            put(img, ex - 1, ey + 1, INK); put(img, ex, ey, INK); put(img, ex + 1, ey + 1, INK)
+            put(img, ex - 1, ey + 1, face); put(img, ex, ey, face); put(img, ex + 1, ey + 1, face)
         elif e == 'x':
-            put(img, ex - 1, ey - 1, INK); put(img, ex + 1, ey - 1, INK)
-            put(img, ex, ey, INK)
-            put(img, ex - 1, ey + 1, INK); put(img, ex + 1, ey + 1, INK)
+            put(img, ex - 1, ey - 1, face); put(img, ex + 1, ey - 1, face)
+            put(img, ex, ey, face)
+            put(img, ex - 1, ey + 1, face); put(img, ex + 1, ey + 1, face)
         elif e == 'wide':
             rect(img, ex - 1, ey - 1, 3, 3, WHITE)
             put(img, ex, ey, INK)
@@ -85,15 +92,15 @@ def draw(cid, p):
     my = ey + 3
     m = p['mouth']
     if m == 'smile':
-        put(img, mx - 1, my, INK); put(img, mx, my, INK)
+        put(img, mx - 1, my, face); put(img, mx, my, face)
     elif m == 'open':
-        rect(img, mx - 1, my, 2, 2, INK); put(img, mx - 1, my + 1, COR)
+        rect(img, mx - 1, my, 2, 2, face); put(img, mx - 1, my + 1, COR)
     elif m == 'grin':
-        put(img, mx - 2, my, INK); rect(img, mx - 1, my + 1, 2, 1, INK); put(img, mx + 1, my, INK)
+        put(img, mx - 2, my, face); rect(img, mx - 1, my + 1, 2, 1, face); put(img, mx + 1, my, face)
     elif m == 'o':
-        put(img, mx - 1, my, INK); put(img, mx, my, INK); put(img, mx - 1, my + 1, INK); put(img, mx, my + 1, INK)
+        put(img, mx - 1, my, face); put(img, mx, my, face); put(img, mx - 1, my + 1, face); put(img, mx, my + 1, face)
     elif m == 'flat':
-        rect(img, mx - 1, my, 3, 1, INK)
+        rect(img, mx - 1, my, 3, 1, face)
     out, _ = stickerize(img, border=1, shadow=(1, 1), shadow_col=SHADOW)
     return out
 
@@ -143,6 +150,8 @@ def _feature(img, kind, cx, top, p, cfg):
         put(img, bx + 2, top - 2, gem)
         if beat:
             put(img, bx + 4, top - 4, WHITE)
+    elif kind in ('paperhat', 'helmet', 'ninja'):
+        _feature_more(img, kind, cx, top, p, cfg)
     elif kind == 'flame':
         big = 1 if beat else 0
         red, org, yel = C['red'], C['orange'], C['yel_hi']
@@ -153,6 +162,73 @@ def _feature(img, kind, cx, top, p, cfg):
         if big:
             put(img, x0 + 1, top - 5 - big, red)
             put(img, x0 - 1, top - 4 - big, yel)
+
+
+def _body_row(img, y):
+    """x range (inclusive) of the body's pixels on row y, or None."""
+    xs = [x for x in range(img.width) if 0 <= y < img.height and img.getpixel((x, y))[3] > 0]
+    return (min(xs), max(xs)) if xs else None
+
+
+def _feature_more(img, kind, cx, top, p, cfg):
+    beat = p['beat']
+    lean = p['lean']
+    x0 = int(round(cx))
+    dk = _c(cfg['dk'])
+    if kind == 'paperhat':
+        # A folded paper hat: a wide triangle with a brim, tipping on the beat.
+        paper_c, fold, edge = _c('#ff7a59'), _c('#ffb9a3'), _c('#c9482c')
+        tip = (1 if beat else 0) + (1 if lean > 0 else -1 if lean < 0 else 0)
+        rect(img, x0 - 4, top, 9, 1, edge)                      # brim
+        rect(img, x0 - 3, top, 3, 1, fold)
+        for i, half in enumerate((3, 2, 1, 0)):
+            y = top - 1 - i
+            shift = tip if i >= 2 else 0
+            for x in range(x0 - half + shift, x0 + half + 1 + shift):
+                put(img, x, y, fold if x < x0 + shift else paper_c)
+            put(img, x0 + half + shift, y, edge)
+        if beat:
+            put(img, x0 + 4, top - 4, WHITE)
+    elif kind == 'helmet':
+        # A racing helmet over the top of the head, with a stripe and a spoiler on top.
+        shell, shell_sh, stripe, rim = _c('#f4f6fb'), _c('#c9d2e6'), _c('#ffc93c'), _c('#26304f')
+        rows = max(3, int(round(p['ry'] * 0.55)))
+        for i in range(rows):
+            y = top + i
+            span = _body_row(img, y)
+            if not span:
+                continue
+            a, b = span
+            for x in range(a + 1, b):
+                col = shell if x < x0 + 2 else shell_sh
+                if x0 - 1 <= x <= x0:
+                    col = stripe
+                if i == rows - 1:
+                    col = rim
+                put(img, x, y, col)
+        up = 1 if beat else 0                                    # the spoiler pops up on the beat
+        rect(img, x0 - 1, top - 1 - up, 2, 1 + up, rim)          # post
+        rect(img, x0 - 3, top - 2 - up, 6, 1, stripe)            # wing
+        put(img, x0 - 4, top - 2 - up, rim); put(img, x0 + 3, top - 2 - up, rim)
+        if beat:
+            put(img, x0 - 4, top - 2, WHITE); put(img, x0 - 5, top - 1, shell_sh)   # a puff of speed
+    elif kind == 'ninja':
+        # A headband across the brow with two tails off one side that flick on the beat.
+        band, band_sh = _c('#ffc93c'), _c('#f2961f')
+        y = top + max(2, int(round(p['ry'] * 0.3)))
+        span = _body_row(img, y)
+        if span:
+            a, b = span
+            for x in range(a, b + 1):
+                put(img, x, y, band if x < b - 1 else band_sh)
+            b = min(b, img.width - 4)
+            put(img, b + 1, y, band_sh)                          # the knot
+            if beat:                                             # tails flick up
+                rect(img, b + 2, y - 1, 2, 1, band); put(img, b + 3, y - 2, band)
+                rect(img, b + 2, y, 2, 1, band_sh)
+            else:
+                rect(img, b + 2, y, 2, 1, band); put(img, b + 3, y - 1, band)
+                rect(img, b + 2, y + 1, 1, 2, band_sh); put(img, b + 3, y + 2, band_sh)
 
 
 def idle_poses():

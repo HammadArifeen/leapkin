@@ -416,6 +416,8 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
   let finish: FinishResponse | null = null;
   let kind: ResultKind;
   let alreadySaved = false;
+  /** Why a ranked run could not be saved (shown to the player, never swallowed). */
+  let failNote = '';
   if (run.token) {
     const req = { runToken: run.token, score, timeMs, goal: rawGoal, track, death, character: run.character };
     // One retry on a network failure. The token is single-use, so if the first
@@ -425,9 +427,13 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
         finish = await api.runFinish(req);
       } catch (err) {
         console.warn('[leapkin] run/finish failed:', err);
-        if (!(err instanceof ApiFailure)) break;
+        if (!(err instanceof ApiFailure)) {
+          failNote = 'SOMETHING WENT WRONG';
+          break;
+        }
         if (err.status === 409) alreadySaved = true;
         else if (err.status === 401) askLogin();
+        failNote = err.status === 0 ? "CAN'T REACH THE SERVER" : err.message.toUpperCase();
         if (err.status !== 0) break;
       }
     }
@@ -467,6 +473,7 @@ async function finishRun(run: Run, e: RunEndEvent): Promise<void> {
 
   await deathBeat;
   state.phase = 'result';
+  if (kind === 'unsubmitted') toast(`SCORE NOT SAVED: ${failNote || 'TRY AGAIN'}`);
   await showResult({
     kind,
     mode,

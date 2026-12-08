@@ -466,22 +466,29 @@ body.brawl .big-btn {
 
 .roster {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   justify-content: center;
+  width: 100%;
   margin-top: 4px;
 }
 
+/* Nine tiles share one row: they shrink to fit a phone and cap at the old size. */
 .roster button {
   position: relative;
-  width: 51px;
-  height: 58px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 51px;
+  height: 52px;
   padding: 0;
   overflow: hidden;
   transition: transform 120ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .roster button .char-icon {
-  margin: -4px 0 0 -6px;
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  margin: 0 0 0 -25px;
 }
 
 .roster button.on {
