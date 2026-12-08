@@ -131,7 +131,7 @@ func _input(event: InputEvent) -> void:
 
 func _drag(pos: Vector2) -> void:
 	var d: Vector2 = pos - _center
-	_knob.position = _center + d.clamped(RADIUS)
+	_knob.position = _center + d.limit_length(RADIUS)
 	_apply(d / RADIUS)
 
 

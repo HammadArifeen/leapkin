@@ -362,6 +362,7 @@ class Hero:
 	var reload_k := -1.0          # 0..1 while reloading, else -1
 	var size_k := 1.0
 	var frozen := false
+	var walking := false
 	var _t := 0.0
 
 	func _init() -> void:
@@ -393,6 +394,8 @@ class Hero:
 		elif not sprite.visible:
 			sprite.visible = true
 		scale = Vector2.ONE * size_k
+		# a little hop in its step
+		sprite.position.y = -5.0 - (abs(sin(_t * 13.0)) * 2.5 if walking and not frozen else 0.0)
 		update()
 
 	func _draw() -> void:

@@ -8,17 +8,18 @@ Fill in before submitting:
 - Demo post link (pinned hub post in r/leapkin_dev): https://www.reddit.com/r/leapkin_dev/comments/1yeizj5/leapkin/
 - App link on developers.reddit.com: https://developers.reddit.com/apps/leapkin
 - Source code: https://github.com/HammadArifeen/leapkin
-- Video: https://www.youtube.com/watch?v=ELfvXiz_Orc (52 s). The rules want it **under 1 minute** (judges may
+- Video: https://www.youtube.com/watch?v=-DwCfsnp5ik (57 s). The rules want it **under 1 minute** (judges may
   stop watching after that), public on YouTube or Vimeo, filmed on a phone.
 
 Screenshots for the gallery are in `docs/screenshots/` (phone size, in this
 order): hop start screen, a hop run, the SWITCH MODE title swap, the drift
-start screen, a drift run, an upgrade pick, a drift result.
+start screen, a drift run, an upgrade pick, a drift result, the brawl start
+screen, a brawl run, a brawl deal, a brawl boss.
 
 ### Submitting, step by step (owner only)
 
 1. Open the hub post in r/leapkin_dev on a phone and play one ranked run of
-   each mode; check both result cards and boards.
+   each of the three modes; check every result card and board.
 2. `cd reddit/leapkin && npx devvit upload` to make a new app version, then
    copy the app page link from developers.reddit.com into the list above.
 3. Pin the hub post and copy its link above (the demo link judges open).
@@ -39,20 +40,20 @@ others to reuse it.
 
 ## Tagline
 
-Hop over the desk's worst stationery, or switch modes and drift a kart through
-swarms of bugs. One seeded day for everyone, with everyone's ghosts
-hopping beside you.
+Hop over the desk's worst stationery, drift a kart through swarms of bugs,
+or brawl with rogue sticky notes. Three modes, one seeded day for everyone,
+with everyone's ghosts beside you.
 
 ## Inspiration
 
 I wanted a game that fits in a coffee break and always pulls you back for
 one more try, which is exactly what a daily Reddit post wants. Leapkin is
-that game, with two modes on one desk: a hop-and-dodge arena and a
-drift-and-boost shooter.
+that game, with three modes on one desk: a hop-and-dodge arena, a
+drift-and-boost shooter and a top-down brawl against rogue sticky notes.
 
 ## What it does
 
-Leapkin is a daily game inside a Reddit post, with two modes in one
+Leapkin is a daily game inside a Reddit post, with three modes in one
 sticker-and-stationery world. A new **Leapkin #N** post goes up every day, and a pinned hub post
 always serves today.
 
@@ -68,10 +69,22 @@ where people fell.
 **Drift (Leapkin Drift):** tap SWITCH MODE and the title swaps. Your kart
 never stops: hold left or right to drift, hold one way to charge a boost and
 let go to fire it. It shoots the nearest bug by itself. Waves grow and speed
-up, and tougher bugs join: fast skitters, armoured beetles and spitters that
-lob goo you have to dodge. Gifts pause the game for a pick of two upgrade
-cards (21 in all); the rare hearts heal. You have 5 hearts. Last 3:00 if you
-can. The drift board ranks bugs squashed.
+up, half of them hatch in your path, and tougher bugs join: fast skitters,
+armoured beetles and spitters that lob goo aimed ahead of your kart. Gifts
+pause the game for a pick of two upgrade cards (21 in all); the rare hearts
+heal. You have 5 hearts. Last 3:00 if you can. The drift board ranks bugs
+squashed.
+
+**Brawl (Leapkin Brawl):** tap SWITCH MODE again for a top-down arena brawl
+on the dark tracks. Drag the joystick to walk; your critter shoots the
+nearest sticky note by itself, 8 shots and then a short reload. Rogue sticky
+notes drop in round after round: red ones dash at you, green ones bounce
+round like saws and home in, pink wizards conjure a ring of ink blobs and
+fling them. Every second round you pick one of two deals: a power-up for you
+and, on the same card in red, a power-up for the stickies (13 of each). A
+boss pad guards each world, and later worlds bring both bosses. You have 3
+hearts; beating a boss heals 2. A run lasts 3:00 at most. The brawl board
+ranks stickies peeled.
 
 **Every day:** the same seeded day for everyone, 3 ranked tries per mode,
 Today and All-time boards per mode, streaks, a sticker book, character
@@ -82,10 +95,14 @@ unlocks, and sharing your result as a comment.
 ### Hop
 
 - The look: pixel-art "sticker board" style, 6 characters with
-  their own animations, 12 detailed desk maps (cutting mat, notebook, cork
+  their own animations, 15 detailed desk maps (cutting mat, notebook, cork
   board, graph paper, kraft box, wood desk, chalkboard, blueprint,
-  sketchbook, picnic cloth, treasure map, sheet music), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
+  sketchbook, picnic cloth, treasure map, sheet music, board game, comic
+  page, jigsaw), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
   hazard tape, pinwheels, starburst blasts).
+- Ambient life round every desk: drifting dust, an ant walking the margin,
+  a pencil shaving that rolls, a paper plane crossing now and then,
+  twinkling stars on the star chart, a blinking LED on the circuit board.
 - Every day feels different: one of 10 twists, each with its own look
   (Moon Hop, Big Hops, Gem Rain, Gem Magnet, Zippy, Ice Desk, Windy Day,
   Tiny Day, Paint Day, Boing Walls), on the feed card, the start screen and
@@ -117,10 +134,11 @@ unlocks, and sharing your result as a comment.
 
 ### Drift
 
-- Leapkin's sticker style with strict contrast rules: seven dark drift
-  tracks (night mat, slate, mouse pad, grip tape, record, denim case, star
-  chart), a random one each run, so the bugs, your yellow boost and white
-  hits always read. 16-direction karts for all 6 characters, four kinds of
+- Leapkin's sticker style with strict contrast rules: ten dark tracks
+  (night mat, slate, mouse pad, grip tape, record, denim case, star chart,
+  circuit board, arcade carpet, play mat), shared with Brawl, a random one
+  each run, so the bugs, your yellow boost and white hits always read.
+  16-direction karts for all 6 characters, four kinds of
   side-view doodle bug, one colour each (red mites, orange skitters, violet
   armoured beetles, magenta spitters and their goo), gumballs,
   starburst booms, zigzag zaps, fading tyre scuffs and squash stains, gift
@@ -136,23 +154,53 @@ unlocks, and sharing your result as a comment.
   and All-time drift boards ranked by bugs squashed (ties to the longer run),
   a drift result card and share text.
 - A SWITCH MODE button on the start screen with an animated title: the HOP
-  sticker peels off the logo and DRIFT slaps on, and the colours swap.
+  sticker peels off the logo and DRIFT slaps on, and the colours swap. It
+  cycles HOP, DRIFT, BRAWL.
 - Tuned with playtesting: bugs with hit points that toughen as the clock
   runs, three tougher kinds that join over the run (each with a heads-up
   banner), rarer hearts, and five hearts shown in the window under the board
-  with the last one throbbing. The bug swarm runs on a spatial grid with
+  with the last one throbbing. A later pass made it harder: faster bugs
+  (skitters faster still), spitters from 25 seconds with quicker goo aimed
+  ahead of the kart, and half the waves hatching in the kart's path. The bug swarm runs on a spatial grid with
   staggered updates, so even a 140-bug swarm stays smooth.
-- Two quiet music loops, one per mode, synthesised by
+- Two quiet music loops (Brawl shares Drift's), synthesised by
   `tools/music.py`; they fade in when a run starts and out when it ends.
 - A MENU button on the result screen to get back to the start screen.
+
+### Brawl
+
+- A top-down arena brawl on the ten dark tracks: walk with the joystick (or
+  arrows / WASD) while your critter shoots the nearest sticky note by
+  itself, 8 shots and then a short reload.
+- Three kinds of rogue sticky note: red ones dash at you, green ones bounce
+  round like saws and home in, pink wizards conjure a ring of ink blobs and
+  fling them. Stragglers keep dropping in during a round and everything
+  speeds up as the clock runs.
+- Deals every second round: two cards, each with a power-up for you
+  (shotgun, sniper, piercing, twin or triple shot, vampire, tanky, speedy
+  and more, 13 in all) and, in red, a power-up for the stickies (13 of
+  those: reds get beefy, greens go wild, pinks rapid fire...).
+- A boss pad guards each world: a spinning saw pad that speeds up as it's
+  hurt and calls in reds, and an orbit pad that rings itself with blobs and
+  fires them. Worlds get tougher; later ones bring both bosses.
+- 3 hearts: touching a note or a blob costs one, and beating a boss heals 2.
+  A run lasts 3:00 at most.
+- 23 hand-laid rounds. Notes, bosses and blobs are drawn in code in the same
+  1 px sticker style.
+- Its own daily: the same deals for everyone, 3 ranked brawl tries, Today
+  and All-time brawl boards ranked by stickies peeled (a boss is worth 10;
+  ties to the longer run), a brawl result card and share text, and a coral
+  and pink start screen.
 
 ## How we built it
 
 - **Game:** Godot 3.5 exported to HTML5 (WebGL1), running in a Devvit Web
-  post. Both modes live in one Godot project and share the HUD, fonts,
-  effects and bridge, so the second mode adds about 0.4 MB to the download.
+  post. All three modes live in one Godot project and share the HUD, fonts,
+  effects and bridge, so an extra mode adds little to the download (Drift
+  added about 0.4 MB).
   A small JavaScript bridge passes the day's config (and mode) in and run
-  events out (gems or bugs, position, final score and a compact 10 Hz track).
+  events out (gems, bugs or stickies, position, final score and a compact
+  10 Hz track).
 - **Fair dailies:** every hazard spawner and the gem placer has its own RNG
   seeded from the day and its name, so the k-th bomb or gem spot is the same
   for everyone.
@@ -180,7 +228,8 @@ unlocks, and sharing your result as a comment.
   spawned, which would tie everyone on the board, and the next was still too
   easy. Now bugs have hit points, skitters, beetles and spitters join over
   the run, and hearts are rare: the autopilot wrecks in a minute or so, so
-  lasting 3:00 takes real skill.
+  lasting 3:00 takes real skill. Brawl has a test-only bot of its own for
+  the same balance checks.
 
 ## What's next
 

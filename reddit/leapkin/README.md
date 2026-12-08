@@ -5,9 +5,9 @@ creature, hop over everything the desk throws at you, and grab as many gems
 as you can before one hit ends the run. Everyone plays the same seeded run
 each day, with ghosts of other players hopping around you.
 
-Made for Reddit's Game of the Day hackathon (December 2026). It has a second
-mode, **Leapkin Drift**: a top-down drift shooter in the same sticker style
-(see below).
+Made for Reddit's Game of the Day hackathon (December 2026). It has two more
+modes in the same sticker style: **Leapkin Drift**, a top-down drift
+shooter, and **Leapkin Brawl**, a top-down arena brawl (see below).
 
 ## How to play
 
@@ -24,24 +24,27 @@ mode, **Leapkin Drift**: a top-down drift shooter in the same sticker style
 
 ## Leapkin Drift
 
-Tap **SWITCH MODE** on the start screen to swap the title to Leapkin Drift.
-It has its own how-to, tries and boards, and the game remembers your pick.
-It races on its own dark tracks (night mat, slate, mouse pad, grip tape,
-record, denim case, star chart), so the bugs, your boost (yellow) and hits
-(white) read at a glance.
+Tap **SWITCH MODE** on the start screen to swap the title to Leapkin Drift
+(it cycles HOP, DRIFT, BRAWL). It has its own how-to, tries and boards, and
+the game remembers your pick. It races on ten dark tracks (night mat, slate,
+mouse pad, grip tape, record, denim case, star chart, circuit board, arcade
+carpet, play mat), so the bugs, your boost (yellow) and hits (white) read at
+a glance.
 
 - Your kart never stops. **Hold left or right** (either half of the screen,
   the pads under the board, or the arrow / A D keys) to drift it round.
 - **Boost:** hold one way until the kart flashes gold, then let go or flick
   the other way.
 - The kart **shoots the nearest bug by itself**. Bugs come in waves, more of
-  them and faster as the clock runs down, and every bug takes one more hit
-  each 70 seconds. Touching one costs a heart; you have 5 (the green hearts
-  in the window under the board; the last one throbs). Hearts are rare.
+  them and faster as the clock runs down, and half the waves hatch in the
+  kart's path. Every bug takes one more hit each 70 seconds. Touching one
+  costs a heart; you have 5 (the green hearts in the window under the board;
+  the last one throbs). Hearts are rare.
 - Four kinds of bug, one colour each: red **mites**, orange **skitters**
-  (fast), violet **beetles** (armoured: they take a beating) and magenta
-  **spitters**, which hang back and lob slow goo. Goo costs a heart too, so
-  keep moving. The first of each new kind gets a heads-up banner.
+  (faster still), violet **beetles** (armoured: they take a beating) and
+  magenta **spitters**, which turn up from 25 seconds, hang back and lob
+  quick goo aimed ahead of the kart. Goo costs a heart too, so keep turning.
+  The first of each new kind gets a heads-up banner.
 - **Gifts** pause the game and offer two upgrade cards (left or right to
   pick): rapid fire, twin and quad shots, pop shots, piercing gumballs,
   zappers, zap storms, booms, bumpers, quick charge, tight turns and more,
@@ -52,6 +55,35 @@ record, denim case, star chart), so the bugs, your boost (yellow) and hits
 - Daily: the same seeded waves, bug kinds, gifts and card draws for
   everyone. **3 ranked drift tries** a day (separate from hop's), Today and
   All-time drift boards. A ranked drift run keeps your streak going.
+
+## Leapkin Brawl
+
+Tap **SWITCH MODE** again for Leapkin Brawl (coral and pink on the start
+screen). It is a top-down arena brawl on the same dark tracks as drift, with
+its own how-to, tries and boards.
+
+- **Walk:** drag the joystick, or use **WASD / arrow keys**.
+- Your critter **shoots the nearest sticky note by itself**: 8 shots, then a
+  short reload.
+- Rogue sticky notes drop in round after round. **Red** ones dash at you,
+  **green** ones bounce round like saws and home in, and **pink wizards**
+  conjure a ring of ink blobs and fling them. Stragglers keep dropping in
+  during a round, and everything speeds up as the clock runs.
+- You have **3 hearts**. Touching a note or a blob costs one.
+- **Deals:** every second round you pick one of two cards. Each has a
+  power-up for you (shotgun, sniper, piercing, twin or triple shot, vampire,
+  tanky, speedy and more, 13 in all) and, in red on the same card, a
+  power-up for the stickies (13 of those too: reds get beefy, greens go
+  wild, pinks rapid fire...). You take both.
+- **Bosses:** a boss pad guards each world. The saw pad spins faster as it's
+  hurt and calls in reds; the orbit pad rings itself with blobs and fires
+  them. Beating a boss heals 2 hearts. Worlds get tougher, and later ones
+  bring both bosses.
+- A run lasts **3:00** at most. The brawl board ranks **stickies peeled** (a
+  boss is worth 10); ties go to the run that lasted longer.
+- Daily: the same rounds and deals for everyone. **3 ranked brawl tries** a
+  day (separate from hop's and drift's), Today and All-time brawl boards, and
+  its own result card and share text.
 
 ## Daily mode
 
@@ -102,15 +134,19 @@ surviving and grabbing gems.
 | Boing Walls | the floor edges bounce you back | BOING! and an edge flash | **Ricochets**: bounce off one wall, then a different one |
 
 Desks: cutting mat, notebook, cork board, graph paper, kraft box, wood desk,
-chalkboard, blueprint, sketchbook, picnic cloth, treasure map and sheet
-music, each with its own doodles and props.
+chalkboard, blueprint, sketchbook, picnic cloth, treasure map, sheet music,
+board game, comic page and jigsaw, each with its own doodles and props.
+Every map has a little life round it: drifting dust, an ant walking the
+margin, a pencil shaving that rolls, a paper plane crossing now and then,
+twinkling stars on the star chart and a blinking LED on the circuit board.
 
 ## Characters and maps
 
 Six characters, all cosmetic (same size, speed and hop): Leapkin, Puff, Volt
 and Mochi are open from the start; **Duke** unlocks at a 25-gem best run and
-**Ember** at a 3-day streak. Every run, in both modes, picks a random map
-(never the last one): 12 desks for hop and 7 dark tracks for drift.
+**Ember** at a 3-day streak. Every run, in all three modes, picks a random
+map (never the last one): 15 desks for hop and 10 dark tracks shared by
+drift and brawl.
 
 ## Playing together
 

@@ -397,6 +397,7 @@ func _move_hero(delta: float) -> void:
 	hero.position.x = clamp(hero.position.x, -lim.x, lim.x)
 	hero.position.y = clamp(hero.position.y, -lim.y, lim.y)
 	hero.face(v)
+	hero.walking = v.length() > 0.2
 
 
 # ------------------------------------------------------------------ rounds
@@ -727,6 +728,15 @@ func _kill(f, scored: bool) -> void:
 	f.queue_free()
 	if not scored:
 		return
+	# torn paper flutters down
+	for i in (16 if f.boss else 5):
+		var c = Juice.Confetti.new()
+		c.position = f.position + Vector2(rand_range(-f.r, f.r), rand_range(-f.r, f.r))
+		c.vel = Vector2(rand_range(-60, 60), -rand_range(60, 140))
+		c.col = col if i % 3 != 0 else col.lightened(0.35)
+		c.spin = rand_range(-14, 14)
+		c.size = Vector2(3, 3)
+		juice.add_child(c)
 	_sfx("boss" if f.boss else "peel", -6.0 if f.boss else -8.0, 0.3)
 	if f.boss:
 		juice.shards(f.position)

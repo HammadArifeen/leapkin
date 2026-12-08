@@ -1,13 +1,16 @@
 # Leapkin
 
 A daily game that lives in a Reddit post, made for Reddit's Game of the Day
-hackathon (December 2026). Two modes on one desk:
+hackathon (December 2026). Three modes on one desk:
 
 - **Leapkin** (hop): hop over the stationery, grab gems, one hit ends the
   run.
 - **Leapkin Drift**: drift a kart round a dark track, boost, auto-fire at
   swarms of bugs (fast skitters, armoured beetles, goo-spitting spitters)
   and last 3:00.
+- **Leapkin Brawl**: walk a top-down arena while your critter shoots rogue
+  sticky notes by itself, pick a deal every second round (a power-up for
+  you and one for the stickies) and beat the boss pad guarding each world.
 
 Everyone plays the same seeded day, with daily tries, Today and All-time
 boards for each mode, streaks, a sticker book, and (in hop) ghosts of other
@@ -22,8 +25,9 @@ is in [docs/submission.md](docs/submission.md).
 | Path | What it is |
 | --- | --- |
 | `game/`, `framework/` | The hop mode's Godot 3.5 core: rules, hazards and timings |
-| `leapkin/` | Leapkin's Godot layer: the page bridge, desk and HUD, effects, touch controls, side quests |
+| `leapkin/` | Leapkin's Godot layer: the page bridge, desk and HUD, effects, touch controls, side quests, and the ambient life round every desk (`ambient.gd`) |
 | `leapkin/drift/` | Leapkin Drift: kart, bugs, weapons, upgrade cards, waves |
+| `leapkin/brawl/` | Leapkin Brawl: critter, sticky notes, bosses, deals, 23 hand-laid rounds |
 | `reddit/leapkin/` | The Devvit Web app: HTML screens, server (Hono + Redis), shared types, tests |
 | `tools/art/` | Python scripts that draw every sprite, map, UI piece and the pixel font |
 | `design/` | Art previews |
