@@ -9,6 +9,7 @@ import type {
   LeaderboardScope,
   LiveRequest,
   LiveResponse,
+  PlayerStats,
   Profile,
   RunFinishRequest,
   RunFinishResponse,
@@ -71,6 +72,8 @@ export type Api = {
   profile(character: CharacterId): Promise<Profile>;
   live(req: LiveRequest): Promise<LiveResponse>;
   share(req: ShareRequest): Promise<ShareResponse>;
+  /** The public card behind a leaderboard row. */
+  player(name: string, mode: RunMode): Promise<PlayerStats>;
 };
 
 const realApi: Api = {
@@ -86,6 +89,8 @@ const realApi: Api = {
   profile: (character: CharacterId): Promise<Profile> => call('POST', '/profile', { character }),
   live: (req: LiveRequest): Promise<LiveResponse> => call('POST', '/live', req),
   share: (req: ShareRequest): Promise<ShareResponse> => call('POST', '/share', req),
+  player: (name: string, mode: RunMode): Promise<PlayerStats> =>
+    call('GET', `/player?name=${encodeURIComponent(name)}&mode=${mode}`),
 };
 
 export const api: Api = MOCK ? mockApi : realApi;

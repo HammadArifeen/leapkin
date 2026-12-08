@@ -103,12 +103,12 @@ Today and All-time boards per mode, streaks, a sticker book, 9 characters
 ### Hop
 
 - The look: pixel-art "sticker board" style, 9 characters with
-  their own animations, 15 detailed desk maps (cutting mat, notebook, cork
+  their own animations, 17 detailed desk maps (cutting mat, notebook, cork
   board, graph paper, kraft box, wood desk, chalkboard, blueprint,
   sketchbook, picnic cloth, treasure map, sheet music, board game, comic
-  page, jigsaw), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
+  page, jigsaw, desk calendar, postcard), a custom pixel font, every hazard drawn as stationery (rulers, gumballs,
   hazard tape, pinwheels, starburst blasts).
-- A border themed to each map: 58 small prop stickers across the 25 maps
+- A border themed to each map: 58 small prop stickers across the 27 maps
   (a compass, key and coin round the treasure map, dice and meeples round
   the board game, chalk and a duster round the chalkboard), placed on
   purpose instead of scattered at random: a chunky prop in the corners and
@@ -133,13 +133,17 @@ Today and All-time boards per mode, streaks, a sticker book, 9 characters
   Paint Day...), and **today's board ranks that quest** while the All-time
   board still ranks gems. It pops in-game as you score it and shows on the
   result card, the feed card and shared comments.
+- Tap a player on any leaderboard to see their card: best run in each
+  mode, streak, stickers and characters unlocked.
 - Try any twist any time: **TRY ALL 10 TWISTS** on the Hop start screen
   lists all ten with their side quests, and a tap plays a practice round of
   that twist (nothing is saved).
 - A sticker book: finish any run on the day and that day's sticker (its desk
   with its twist slapped on) goes in your book, so even a quick try counts.
-- Mobile-first: a tall floor that fills a phone held upright, a fixed
-  joystick and a big HOP button in a band under the board; desktop gets
+- Mobile-first: a tall floor that fills a phone held upright, a joystick
+  that comes to your thumb (touch anywhere on the left and it centres
+  there, and it trails a long drag so turning back is a short move) and a
+  big HOP button in a band under the board; desktop gets
   the HUD in columns beside it.
 - Extra juice: gem pop rings and sparkles, a confetti stamp every 10 gems,
   NEW hazard banners that slap down and peel away, dust puffs, sticker

@@ -19,6 +19,7 @@ const MAP_NAMES := {
 	"chalk": "CHALKBOARD", "blueprint": "BLUEPRINT", "sketch": "SKETCHBOOK",
 	"picnic": "PICNIC CLOTH", "treasure": "TREASURE MAP", "music": "SHEET MUSIC",
 	"boardgame": "BOARD GAME", "comic": "COMIC PAGE", "jigsaw": "JIGSAW",
+	"calendar": "DESK CALENDAR", "postcard": "POSTCARD",
 	"nightmat": "NIGHT MAT", "slate": "SLATE", "mousepad": "MOUSE PAD", "griptape": "GRIP TAPE",
 	"vinyl": "RECORD", "denim": "DENIM CASE", "starmap": "STAR CHART",
 	"circuit": "CIRCUIT BOARD", "arcade": "ARCADE CARPET", "playmat": "PLAY MAT",
@@ -42,6 +43,8 @@ const MAP_DECOR := {
 	"boardgame": [["dice", "meeple", "card", "coin"], ["pencil", "star", "smiley"]],
 	"comic": [["bubble", "pow", "inkpot", "brush"], ["pencil", "eraser", "star"]],
 	"jigsaw": [["jigsaw_a", "jigsaw_b", "photo"], ["button", "paperclip", "smiley"]],
+	"calendar": [["pushpin", "mug", "ticket", "stamp"], ["pencil", "paperclip", "star"]],
+	"postcard": [["stamp", "photo", "compass", "inkpot"], ["pencil", "heart", "washi"]],
 	"nightmat": [["cutter", "ruler", "setsquare", "taperoll"], ["eraser", "pencil", "washi"]],
 	"slate": [["chalk", "chalk2", "duster", "sponge"], ["star", "eraser", "smiley"]],
 	"mousepad": [["mouse", "keycap", "headphones", "mug"], ["paperclip", "washi", "smiley"]],
@@ -70,11 +73,32 @@ var live_label: Label
 var hint_box: Control
 var hint_label: Label
 var _hint_token := 0
+var _props := []            # border stickers, for the odd wiggle
+var _wiggle_t := 2.5
+var _wiggle_rng := RandomNumberGenerator.new()   # its own, so seeded runs don't change
 var layout := "portrait"   # "portrait": HUD above/below the window; "side": HUD in side columns
 
 
 func _init() -> void:
 	z_as_relative = false
+	_wiggle_rng.randomize()
+
+
+# Now and then one border sticker wiggles, as if the desk got nudged.
+func _process(delta: float) -> void:
+	_wiggle_t -= delta
+	if _wiggle_t > 0.0 or _props.empty():
+		return
+	_wiggle_t = _wiggle_rng.randf_range(1.4, 3.2)
+	var spr: Sprite = _props[_wiggle_rng.randi() % _props.size()]
+	var rest: float = spr.get_meta("rest")
+	var lean: float = deg2rad(9.0) * (1.0 if _wiggle_rng.randf() < 0.5 else -1.0)
+	var t := create_tween_compat()
+	t.interpolate_property(spr, "rotation", rest, rest + lean, 0.09, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	t.interpolate_property(spr, "rotation", rest + lean, rest - lean * 0.6, 0.14, Tween.TRANS_SINE, Tween.EASE_IN_OUT, 0.09)
+	t.interpolate_property(spr, "rotation", rest - lean * 0.6, rest, 0.3, Tween.TRANS_BACK, Tween.EASE_OUT, 0.23)
+	t.interpolate_property(spr, "scale", Vector2(1.12, 1.12), Vector2.ONE, 0.45, Tween.TRANS_BACK, Tween.EASE_OUT)
+	t.start()
 
 
 func setup(id: String) -> void:
@@ -228,7 +252,9 @@ func _stick_prop(texture: Texture, at: Vector2, quarter: bool, taken: Array) -> 
 	if quarter:
 		spr.rotation += PI / 2 if randi() % 2 == 0 else -PI / 2
 	spr.z_index = -29
+	spr.set_meta("rest", spr.rotation)
 	add_child(spr)
+	_props.append(spr)
 	return true
 
 

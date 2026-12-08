@@ -15,7 +15,7 @@ const CHARACTERS := ["leapkin", "puff", "volt", "mochi", "duke", "ember", "kami"
 const SCENES := {"hop": "res://game/Level.tscn", "drift": "res://leapkin/drift/Drift.tscn",
 	"brawl": "res://leapkin/brawl/Brawl.tscn"}
 const MAPS := ["mat", "notebook", "cork", "graph", "kraft", "desk", "chalk", "blueprint", "sketch",
-	"picnic", "treasure", "music", "boardgame", "comic", "jigsaw"]
+	"picnic", "treasure", "music", "boardgame", "comic", "jigsaw", "calendar", "postcard"]
 const DRIFT_MAPS := ["nightmat", "slate", "mousepad", "griptape", "vinyl", "denim", "starmap",
 	"circuit", "arcade", "playmat"]   # dark tracks, for contrast
 # Each mode's loop (tools/music.py), kept well under the sound effects.

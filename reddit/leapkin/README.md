@@ -155,7 +155,7 @@ surviving and grabbing gems.
 
 Desks: cutting mat, notebook, cork board, graph paper, kraft box, wood desk,
 chalkboard, blueprint, sketchbook, picnic cloth, treasure map, sheet music,
-board game, comic page and jigsaw, each with its own doodles and a border
+board game, comic page, jigsaw, desk calendar and postcard, each with its own doodles and a border
 of props to match (a compass, key and coin round the treasure map, dice and
 meeples round the board game, chalk and a duster round the chalkboard).
 Every map has a little life round it: drifting dust, an ant walking the
@@ -172,7 +172,7 @@ run, **Turbo** (racing helmet) for 150 bugs in one drift run and **Inky**
 (ink-blot ninja) for 40 stickies in one brawl run. All nine play in all
 three modes, each with its own 16-direction kart in drift.
 
-Every run, in all three modes, picks a random map (never the last one): 15
+Every run, in all three modes, picks a random map (never the last one): 17
 desks for hop and 10 dark tracks shared by drift and brawl. The border round
 every floor is themed to its map, with 58 small prop stickers in all:
 resistors and LEDs round the circuit board, tokens and tickets round the

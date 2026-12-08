@@ -17,7 +17,7 @@ hackathon (December 2026). Three modes on one desk:
 Everyone plays the same seeded day, with daily tries, Today and All-time
 boards for each mode, streaks, a sticker book, and (in hop) ghosts of other
 players. There are 9 characters, 5 of them earned (one in each mode with a
-ranked run), and 25 maps: 15 desks for hop and 10 dark tracks shared by
+ranked run), and 27 maps: 17 desks for hop and 10 dark tracks shared by
 drift and brawl, each with a border of props to match its theme.
 
 How to play, the daily rules and build steps are in

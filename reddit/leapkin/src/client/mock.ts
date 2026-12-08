@@ -14,6 +14,7 @@ import type {
   InitResponse,
   LeaderboardEntry,
   ModeInit,
+  PlayerStats,
   Profile,
   RunConfig,
   RunMode,
@@ -22,7 +23,7 @@ import type {
   TimedMode,
 } from '../shared/api';
 import { MAX_RANKED_TRIES, UNLIMITED_TRIES, isTimed } from '../shared/api';
-import { unlockedFor } from '../shared/characters';
+import { CHARACTERS, unlockedFor } from '../shared/characters';
 import { dayConfigParts, dayInfo, dayNumberFor, goalCap } from '../shared/days';
 import { encodeTrack, type TrackSample } from '../shared/track';
 import type { Api } from './api';
@@ -377,5 +378,37 @@ export const mockApi: Api = {
   async share() {
     if (anon) throw new ApiFailure(401, 'Log in to share');
     return delay({ ok: true });
+  },
+
+  async player(name) {
+    // Bests come from the all-time boards; the rest is made up from the name.
+    const best = (mode: RunMode): number => boards[mode].all.find((r) => r.username === name)?.score ?? 0;
+    const row = (['hop', 'drift', 'brawl'] as const)
+      .flatMap((m) => [...boards[m].all, ...boards[m].today])
+      .find((r) => r.username === name);
+    if (!row) throw new ApiFailure(404, 'No stats for that player yet');
+    const me = name === ME;
+    const seed = [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7);
+    const longestStreak = me ? state.profile.longestStreak : 1 + (seed % Math.max(1, Math.min(6, today)));
+    const streak = me ? state.streak : Math.min(longestStreak, seed % 4);
+    const bestHop = me ? state.profile.bestEver : best('hop');
+    const bestDrift = me ? Math.max(state.bestTimed.drift, best('drift')) : best('drift');
+    const bestBrawl = me ? Math.max(state.bestTimed.brawl, best('brawl')) : best('brawl');
+    const stats: PlayerStats = {
+      username: name,
+      character: me ? state.profile.character : row.character,
+      streak,
+      longestStreak,
+      stickers: me ? state.stickers.length : Math.min(today, 1 + (seed % 5)),
+      bestHop,
+      bestDrift,
+      bestBrawl,
+      unlocked: Math.max(
+        unlockedFor(bestHop, longestStreak, bestDrift, bestBrawl).length,
+        me ? state.profile.unlocked.length : 0
+      ),
+      characters: CHARACTERS.length,
+    };
+    return delay(stats);
   },
 };

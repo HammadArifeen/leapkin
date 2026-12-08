@@ -29,9 +29,11 @@ THEMES = {
     'boardgame': dict(name='BOARD GAME', board='#e6f0e2', dot='#d0e0ca'),
     'comic': dict(name='COMIC PAGE', board='#f6e6d6', dot='#e8d2bc'),
     'jigsaw': dict(name='JIGSAW', board='#f3ead8', dot='#e4d6ba'),
+    'calendar': dict(name='DESK CALENDAR', board='#f6e6e0', dot='#e8cfc6'),
+    'postcard': dict(name='POSTCARD', board='#e2ecf5', dot='#cbdbea'),
 }
 MAP_ORDER = ['mat', 'notebook', 'cork', 'graph', 'kraft', 'desk', 'chalk', 'blueprint', 'sketch',
-             'picnic', 'treasure', 'music', 'boardgame', 'comic', 'jigsaw']
+             'picnic', 'treasure', 'music', 'boardgame', 'comic', 'jigsaw', 'calendar', 'postcard']
 
 
 # ------------------------------------------------------------------ helpers
@@ -1161,9 +1163,107 @@ def arena_jigsaw():
     return img
 
 
+def arena_calendar():
+    """A desk calendar page: a month grid with small day numbers, the days
+    gone by crossed off in pencil, one day ringed in red, spiral holes along
+    the top."""
+    rnd = random.Random(53)
+    img = fill('#fbf7ee')
+    noise(img, rnd, 900, [hexc('#f4eee0'), hexc('#fffdf8')])
+    box(img, 0, 0, AW, 26, hexc('#f3c4bb'))
+    box(img, 0, 25, AW, 1, hexc('#e0a297'))
+    for x in range(8, AW - 4, 12):                       # the spiral binding's holes
+        disc(img, x, 5, 2.2, 2.2, hexc('#fbf7ee'))
+        ring(img, x, 5, 2, hexc('#c98a80', 150))
+    text(img, 'DECEMBER', 44, 12, hexc('#a8483c', 170), k=1, spacing=4)
+    grid = hexc('#9aa8bc', 70)
+    num = hexc('#5f6778', 120)
+    red = hexc('#d0584a', 150)
+    cw, ch, x0, y0 = 22, 34, 3, 38
+    for i, d in enumerate('SMTWTFS'):
+        text(img, d, x0 + i * cw + 9, 29, red if i == 0 else num)
+    for i in range(8):
+        line(img, x0 + i * cw, y0, x0 + i * cw, AH - 1, grid)
+    for j in range(6):
+        line(img, x0, y0 + j * ch, x0 + 7 * cw, y0 + j * ch, grid)
+    pencil = hexc('#7a8090', 80)
+    for day in range(1, 32):
+        cell = day + 1                                   # the 1st falls on a Tuesday
+        cx, cy = x0 + (cell % 7) * cw, y0 + (cell // 7) * ch
+        digits(img, str(day), cx + 3, cy + 3, red if cell % 7 == 0 else num)
+        if day < 8:                                      # days gone by, crossed off
+            line(img, cx + 6, cy + 12, cx + 16, cy + 28, pencil)
+            line(img, cx + 16, cy + 12, cx + 6, cy + 28, pencil)
+    cx, cy = x0 + 2 * cw + 11, y0 + ch + 19              # the 8th, ringed twice
+    ellipse_ring(img, cx, cy, 9, 11, hexc('#d0584a', 170))
+    ellipse_ring(img, cx + 1, cy, 8, 10, hexc('#d0584a', 90))
+    text(img, 'HOP', x0 + 4 * cw + 3, y0 + 3 * ch + 16, hexc('#3f7fb0', 120))
+    line(img, x0 + 4 * cw + 3, y0 + 3 * ch + 26, x0 + 5 * cw - 2, y0 + 3 * ch + 25, hexc('#3f7fb0', 100))
+    ring(img, 30, 176, 13, hexc('#a7743f', 55))          # a coffee ring
+    ring(img, 30, 176, 12, hexc('#a7743f', 30))
+    return img
+
+
+def arena_postcard():
+    """An airmail postcard: striped edge, a stamp and postmark top right,
+    address lines down the right, a pencilled note on the left."""
+    rnd = random.Random(59)
+    img = fill('#fbf6ea')
+    noise(img, rnd, 900, [hexc('#f4eddc'), hexc('#fffcf4')])
+    red, blue = hexc('#e58a80', 170), hexc('#8aa6d8', 170)
+    for y in range(AH):                                  # the airmail edge: slanted red and blue bars
+        for x in range(AW):
+            if min(x, y, AW - 1 - x, AH - 1 - y) < 5:
+                k = ((x + y) // 6) % 4
+                if k == 0:
+                    blend(img, x, y, red)
+                elif k == 2:
+                    blend(img, x, y, blue)
+    ink = hexc('#5a6078', 120)
+    text(img, 'POST CARD', 14, 14, hexc('#3a3f4c', 130), k=1, spacing=3)
+    line(img, 80, 44, 80, AH - 16, hexc('#9aa0b2', 80), dash=(3, 2))
+    # the stamp, with a perforated edge and a little gem on it
+    sx, sy, sw, sh = 118, 12, 30, 36
+    shadowed_paper(img, sx, sy, sw, sh, hexc('#fffdf6'))
+    for x in range(sx, sx + sw, 4):
+        blend(img, x + 1, sy, hexc('#fbf6ea'))
+        blend(img, x + 1, sy + sh - 1, hexc('#fbf6ea'))
+    for y in range(sy, sy + sh, 4):
+        blend(img, sx, y + 1, hexc('#fbf6ea'))
+        blend(img, sx + sw - 1, y + 1, hexc('#fbf6ea'))
+    box(img, sx + 4, sy + 4, sw - 8, sh - 8, hexc('#cfe6f2'))
+    gem = [(sx + 15, sy + 10), (sx + 22, sy + 17), (sx + 15, sy + 27), (sx + 8, sy + 17)]
+    poly(img, gem, hexc('#d0508c', 200))
+    line(img, sx + 8, sy + 17, sx + 22, sy + 17, hexc('#d0508c', 140))
+    # the postmark: two rings and wavy cancel lines running off the stamp
+    ring(img, 108, 44, 13, ink)
+    ring(img, 108, 44, 9, hexc('#5a6078', 80))
+    text(img, 'HOP', 100, 41, hexc('#5a6078', 110))
+    for i in range(4):
+        for x in range(120, 152):
+            blend(img, x, 36 + i * 5 + round(math.sin(x * 0.55) * 1.4), hexc('#5a6078', 90))
+    for y in (104, 122, 140, 158):                       # address lines
+        line(img, 90, y, 148, y, hexc('#9aa0b2', 110))
+    pen = hexc('#3f6fa8', 115)
+    text(img, 'WISH YOU', 14, 70, pen)
+    text(img, 'WERE', 14, 84, pen)
+    text(img, 'HOPPING', 14, 98, pen)
+    for i, y in enumerate((120, 132, 144)):              # the rest of the note, a scribble
+        x = 14
+        while x < 66 - i * 10:
+            w = rnd.choice((5, 7, 9))
+            for xx in range(x, x + w):
+                blend(img, xx, y + round(math.sin(xx * 1.1) * 1.2), hexc('#3f6fa8', 80))
+            x += w + 3
+    box(img, 12, AH - 34, 44, 13, hexc('#8aa6d8', 60))    # the PAR AVION label
+    text(img, 'AIRMAIL', 14, AH - 31, hexc('#2f5a9a', 150))
+    return img
+
+
 ARENAS = {
     'mat': arena_mat, 'notebook': arena_notebook, 'cork': arena_cork, 'graph': arena_graph,
     'kraft': arena_kraft, 'desk': arena_desk, 'chalk': arena_chalk, 'blueprint': arena_blueprint,
     'sketch': arena_sketch, 'picnic': arena_picnic, 'treasure': arena_treasure, 'music': arena_music,
     'boardgame': arena_boardgame, 'comic': arena_comic, 'jigsaw': arena_jigsaw,
+    'calendar': arena_calendar, 'postcard': arena_postcard,
 }

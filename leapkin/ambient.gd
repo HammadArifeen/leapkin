@@ -50,6 +50,8 @@ const CONFIG := {
 	"boardgame": {"motes": 4, "ants": 1, "plane": true},
 	"comic": {"motes": 4, "shaving": true, "plane": true},
 	"jigsaw": {"motes": 5, "ants": 1},
+	"calendar": {"motes": 4, "shaving": true},
+	"postcard": {"motes": 4, "plane": true},
 	# drift tracks
 	"nightmat": {"motes": 5, "shaving": true},
 	"slate": {"motes": 8, "ants": 1},

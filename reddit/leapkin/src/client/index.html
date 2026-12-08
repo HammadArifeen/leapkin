@@ -150,6 +150,19 @@
       </div>
     </div>
 
+    <!-- Player stats card, opened from a leaderboard row. -->
+    <div id="pc" class="pc" hidden>
+      <div class="pc-backdrop" id="pc-backdrop"></div>
+      <div class="stk white pc-card" id="pc-card" role="dialog" aria-label="Player stats">
+        <div class="pc-head">
+          <span class="pc-icon" id="pc-icon"></span>
+          <span class="pc-name" id="pc-name"></span>
+          <button class="stk red pc-close" id="pc-close" aria-label="Close">×</button>
+        </div>
+        <div class="pc-body" id="pc-body"></div>
+      </div>
+    </div>
+
     <script type="module" src="main.ts"></script>
   </body>
 </html>

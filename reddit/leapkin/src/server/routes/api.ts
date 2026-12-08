@@ -10,6 +10,7 @@ import {
   type LeaderboardResponse,
   type LivePlayer,
   type LiveResponse,
+  type PlayerStats,
   type Profile,
   type RunStartResponse,
   type ShareResponse,
@@ -19,6 +20,7 @@ import { dayInfo, dayNumberFor, goalCap } from '../../shared/days.ts';
 import { asRecord } from '../core/json.ts';
 import { keys, DAY_SECONDS } from '../core/keys.ts';
 import { liveCount, markLive } from '../core/live.ts';
+import { parsePlayerName, playerStats } from '../core/player.ts';
 import { getPostRecord, resolvePostDay, todayPostUrl, type PostDay } from '../core/posts.ts';
 import { loadProfile, setCharacter } from '../core/profile.ts';
 import { HttpError, finishRun, parseFinish, startRun, type Viewer } from '../core/runs.ts';
@@ -82,6 +84,14 @@ api.get('/leaderboard', async (c) => {
   return c.json<LeaderboardResponse>(
     await leaderboardView(store, await viewer(), pd, parseScope(c.req.query('scope')), parseMode(c.req.query('mode')))
   );
+});
+
+api.get('/player', async (c) => {
+  const name = parsePlayerName(c.req.query('name'));
+  if (!name) throw new HttpError(400, 'Unknown player');
+  const stats = await playerStats(store, name, dayNumberFor(new Date()), parseMode(c.req.query('mode')));
+  if (!stats) throw new HttpError(404, 'No stats for that player yet');
+  return c.json<PlayerStats>(stats);
 });
 
 api.get('/ghosts', async (c) => {

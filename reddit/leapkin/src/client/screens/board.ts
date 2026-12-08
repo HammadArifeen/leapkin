@@ -11,6 +11,7 @@ import { sfx } from '../sfx';
 import { charIcon } from '../sprites';
 import { twistIcon } from '../stickers';
 import { el, fmtClock, fmtTime, pressable } from '../ui';
+import { openPlayerCard } from './player';
 
 type Cache = { at: number; data: LeaderboardResponse };
 
@@ -64,8 +65,27 @@ function timedRow(
   return li;
 }
 
+/** Makes a player's row open their stats card (tap, Enter or Space). */
+function tappable(li: HTMLLIElement, e: LeaderboardEntry, mode: RunMode): void {
+  li.classList.add('pc-tap');
+  li.tabIndex = 0;
+  li.setAttribute('role', 'button');
+  li.setAttribute('aria-label', `${e.username}: see stats`);
+  const open = (): void => {
+    sfx.tap();
+    openPlayerCard(e.username, e.character, mode);
+  };
+  li.addEventListener('click', open);
+  li.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    open();
+  });
+}
+
 function row(e: LeaderboardEntry, scope: LeaderboardScope, me: boolean, mode: RunMode): HTMLLIElement {
   const li = el('li', `row${me ? ' me' : ''}`);
+  tappable(li, e, mode);
   li.appendChild(el('span', `rank r${e.rank}`, String(e.rank)));
   li.appendChild(charIcon(e.character, 1));
   if (e.snoovatarUrl) {

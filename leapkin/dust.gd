@@ -5,6 +5,7 @@ const PUFF := preload("res://leapkin/art/fx/puff.png")
 const LIFE := 0.32
 
 var vel := Vector2.ZERO
+var size := 1.0
 var _t := 0.0
 
 
@@ -19,12 +20,26 @@ static func burst(parent: Node, at: Vector2, count: int) -> void:
 		parent.add_child(d)
 
 
+# One small puff left behind by running feet. `going` is the runner's velocity.
+# No random numbers, so it never shifts a seeded run.
+static func trail(parent: Node, at: Vector2, going: Vector2, flip: bool) -> void:
+	var d = load("res://leapkin/dust.gd").new()
+	d.texture = PUFF
+	d.size = 0.7
+	var back: Vector2 = -going.normalized()
+	d.position = at + back * 3.0 + back.tangent() * (1.5 if flip else -1.5)
+	d.vel = back * 16.0 + Vector2(0, -7)
+	d.modulate.a = 0.8
+	d.z_index = -1
+	parent.add_child(d)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	position += vel * delta
 	vel *= pow(0.02, delta)
 	var f: float = _t / LIFE
-	scale = Vector2.ONE * (1.0 - 0.6 * f)
-	modulate.a = 1.0 - f
+	scale = Vector2.ONE * size * (1.0 - 0.6 * f)
+	modulate.a = min(modulate.a, 1.0 - f)
 	if _t >= LIFE:
 		queue_free()

@@ -402,3 +402,26 @@ export const HAZARD_UNLOCKS: readonly HazardUnlock[] = [
 /** The first hazard not yet reached with `score` gems, or null past the last. */
 export const nextHazard = (score: number): HazardUnlock | null =>
   HAZARD_UNLOCKS.find((h) => h.gems > score) ?? null;
+
+/**
+ * `GET /api/player?name=<board name>&mode=<mode>`: the public card behind a
+ * leaderboard row. `mode` is the board the row was on (a hint for the lookup;
+ * the card is the same). 404 when nobody by that name has a ranked run.
+ */
+export type PlayerStats = {
+  username: string;
+  /** The character they have picked now. */
+  character: CharacterId;
+  /** Day streak as of today, and the longest ever. */
+  streak: number;
+  longestStreak: number;
+  /** Stickers in their book. */
+  stickers: number;
+  /** Best ranked runs: hop gems, drift bugs, brawl stickies (0 = none yet). */
+  bestHop: number;
+  bestDrift: number;
+  bestBrawl: number;
+  /** Characters open to them, out of `characters`. */
+  unlocked: number;
+  characters: number;
+};

@@ -52,6 +52,8 @@ var _stun: = 0.0
 var _anim_t: = 0.0
 var _blink_t: = 2.0
 var _land_t: = 0.0
+var _run_dust_t: = 0.0
+var _run_dust_flip: = false
 
 const STAR = preload("res://leapkin/art/fx/star.png")
 const SHADOW = preload("res://leapkin/art/fx/shadow.png")
@@ -201,6 +203,16 @@ func _process(delta):
 	glue_t -= delta
 	velocity = velocity.clamped(speed * (0.6 if glue_t > 0 and not jumping else 1.0))
 	position += velocity * delta
+
+	# running kicks up a little dust behind the feet
+	if not jumping and not idle and not dead and velocity.length() > speed * 0.6:
+		_run_dust_t -= delta
+		if _run_dust_t <= 0.0:
+			_run_dust_t = 0.11
+			_run_dust_flip = not _run_dust_flip
+			Dust.trail(get_parent(), position + Vector2(0, 4), velocity, _run_dust_flip)
+	else:
+		_run_dust_t = 0.0
 
 	# Windy Day: a steady breeze whose direction swings slowly (seeded per day).
 	var wind: float = Leapkin.twist("wind")
